@@ -10,7 +10,6 @@ import { getOpenRouterClient } from "@/lib/openrouter";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
-export const runtime = "nodejs";
 export const maxDuration = 120;
 
 const requestSchema = z.object({
