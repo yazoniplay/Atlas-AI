@@ -27,5 +27,5 @@ export function buildModelIdentityPrompt(model: {
     `Selected Atlas model: ${model.name} (${model.id}).`,
     "If asked which Atlas model is active, identify it by its Atlas label only.",
     "Do not disclose any underlying model ID, publisher, provider, API, or hosting detail.",
-  ].join("\\n");
+  ].join("\n");
 }
