@@ -11,6 +11,10 @@ create policy "conversations: insert own" on public.conversations
   for insert to authenticated
   with check (user_id = (select auth.uid()));
 
+-- Explicit profile read permission for the per-request plan lookup.
+-- The existing RLS policy still limits this to auth.uid() = profiles.id.
+grant select on public.profiles to authenticated;
+
 -- Explicit read grants complement (not replace) the existing ownership RLS.
 grant select on public.messages to authenticated;
 grant select on public.usage_events to authenticated;
