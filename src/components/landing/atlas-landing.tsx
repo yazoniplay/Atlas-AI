@@ -381,7 +381,7 @@ export default function AtlasLanding() {
           </div>
         </div>
 
-        <div id="preview" className="min-w-0 scroll-mt-24">
+        <div id="model-preview" className="min-w-0 scroll-mt-24">
           <ModelPreview />
           <p className="mt-2 px-1 text-right font-mono text-[8px] text-[#A1A1AA]">*Preview timings are illustrative, not live latency measurements.</p>
         </div>
