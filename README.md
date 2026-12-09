@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Atlas AI
 
-## Getting Started
+Atlas AI is an AI chat workspace by OpenMinde AI. It uses Next.js App Router, TypeScript, Tailwind CSS, Supabase Auth/Postgres, Stripe-ready plan configuration, and OpenRouter as the single model API.
 
-First, run the development server:
+## Current milestone
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+Milestones 1 and 2 are implemented: responsive chat UI, streaming model replies, Markdown/code rendering, conversation history CRUD, Supabase email/Google auth, per-user data access, server-side model entitlement checks, atomic daily/per-minute quota enforcement, and a global daily token reservation safeguard.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Memory, personality settings, skills, Stripe checkout/webhooks, and app connections are intentionally later milestones.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Requirements
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Node.js 20.9+
+- npm
+- A Supabase project
+- An OpenRouter API key
 
-## Learn More
+## Local setup
 
-To learn more about Next.js, take a look at the following resources:
+1. Install dependencies with npm ci.
+2. Copy .env.example to .env.local and add your credentials. Do not commit .env.local.
+3. In the Supabase SQL Editor, run these migrations in order:
+   - supabase/migrations/0001_init.sql
+   - supabase/migrations/0002_chat_access_and_budget.sql
+4. In Supabase Authentication:
+   - Enable Email provider.
+   - Enable Google provider and enter the Google OAuth client credentials.
+   - Add http://localhost:3000/auth/callback to the allowed redirect URLs.
+   - For production, add https://YOUR_DOMAIN/auth/callback.
+5. Add an OpenRouter key at OPENROUTER_API_KEY. The key is read only by server code. Never prefix it with NEXT_PUBLIC_.
+6. Start the app with npm run dev and open http://localhost:3000.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Environment variables
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+See .env.example for the full list.
 
-## Deploy on Vercel
+- NEXT_PUBLIC_SUPABASE_URL: Supabase project URL.
+- NEXT_PUBLIC_SUPABASE_ANON_KEY: Supabase publishable/anon key. This is safe for browser use when RLS is enabled.
+- SUPABASE_SERVICE_ROLE_KEY: server-only key for trusted writes and quota functions. Never expose it to the browser.
+- OPENROUTER_API_KEY: server-only key for model requests.
+- GLOBAL_DAILY_TOKEN_BUDGET: shared daily token ceiling. Defaults to 5,000,000 tokens; set to 0 to disable the shared ceiling.
+- NEXT_PUBLIC_APP_URL: canonical app URL used for OAuth and OpenRouter request headers.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Stripe variables are included as placeholders for the billing milestone. Checkout and webhook handlers are not part of this milestone.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Model configuration
+
+Edit src/config/models.ts to map Atlas display names to OpenRouter model IDs. All model calls use the OpenRouter-compatible OpenAI SDK client in src/lib/openrouter.ts.
+
+Edit src/config/plans.ts to change plan model access, message limits, rate limits, prices, and feature flags. The UI displays those settings, but src/app/api/chat/route.ts enforces access again on the server.
+
+## Database and security
+
+- Every user table uses Row Level Security.
+- Profiles have no user-facing write policy; plan changes are reserved for trusted billing code.
+- Conversations are scoped to auth.uid(). Users can create, rename, and delete only their own rows.
+- Messages are readable by their owner and written through the server after authentication, model entitlement, rate-limit, and quota checks.
+- consume_quota atomically enforces per-user daily, per-model, and per-minute limits.
+- reserve_global_tokens serializes global token-budget reservations to prevent concurrent requests from overspending the configured daily ceiling. Expired reservations are cleaned on subsequent requests.
+- API keys are server-only. Browser code receives only the Supabase publishable/anon key.
+
+## Commands
+
+- npm run dev — local development
+- npm run lint — ESLint
+- npm run build — production build
+
+## Branding
+
+Atlas AI · by OpenMinde AI
