@@ -58,13 +58,12 @@ function SetupRequired({ database = false }: { database?: boolean }) {
           </Link>
         </div>
         <div className="mt-6 flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
+          <Link
+            href="/chat"
             className="inline-flex h-9 items-center gap-2 rounded-lg bg-accent px-3.5 text-[11px] font-semibold text-accent-fg transition hover:brightness-110"
           >
             <RefreshCw className="size-3.5" /> Try again
-          </button>
+          </Link>
           <Link href="/" className="text-[11px] text-muted hover:text-fg">Back to home</Link>
         </div>
       </section>
