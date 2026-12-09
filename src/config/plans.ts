@@ -14,14 +14,10 @@ export const PLAN_IDS = ["free", "core", "insight", "data", "enterprise"] as con
 export type PlanId = (typeof PLAN_IDS)[number];
 
 export interface PlanLimits {
-  /** Messages per UTC day across all models. */
-  dailyMessages: number;
-  /** Optional tighter per-model daily caps, e.g. "Prime (limited)". */
-  modelDailyMessages: Partial<Record<ModelId, number>>;
-  /** Burst protection: requests per rolling minute. */
-  requestsPerMinute: number;
-  /** Max characters in a single user message. */
-  maxInputChars: number;
+  /** Maximum total prompt context, including system prompt and conversation history. */
+  contextTokens: number;
+  /** Token allowance across all models in a rolling five-hour window. */
+  fiveHourTokens: number;
 }
 
 export interface PlanFeatures {
@@ -67,13 +63,11 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     stripePriceEnv: null,
     models: ["zeus", "poseidon"],
     limits: {
-      dailyMessages: 25,
-      modelDailyMessages: {},
-      requestsPerMinute: 6,
-      maxInputChars: 8_000,
+      contextTokens: 8_000,
+      fiveHourTokens: 120_000,
     },
     features: NO_FEATURES,
-    highlights: ["Zeus and Poseidon", "25 messages a day", "Chat history across devices"],
+    highlights: ["Zeus and Poseidon", "8K context window", "120K tokens per rolling 5 hours"],
   },
   core: {
     id: "core",
@@ -83,13 +77,11 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     stripePriceEnv: "STRIPE_PRICE_CORE",
     models: ["titan", "zeus", "poseidon"],
     limits: {
-      dailyMessages: 300,
-      modelDailyMessages: {},
-      requestsPerMinute: 20,
-      maxInputChars: 32_000,
+      contextTokens: 16_000,
+      fiveHourTokens: 300_000,
     },
     features: NO_FEATURES,
-    highlights: ["Adds Titan", "300 messages a day", "Longer messages"],
+    highlights: ["Adds Titan", "16K context window", "300K tokens per rolling 5 hours"],
   },
   insight: {
     id: "insight",
@@ -99,13 +91,11 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     stripePriceEnv: "STRIPE_PRICE_INSIGHT",
     models: ["prime", "titan", "zeus", "poseidon"],
     limits: {
-      dailyMessages: 500,
-      modelDailyMessages: { prime: 40 },
-      requestsPerMinute: 30,
-      maxInputChars: 64_000,
+      contextTokens: 32_000,
+      fiveHourTokens: 700_000,
     },
     features: { ...NO_FEATURES, memory: true },
-    highlights: ["Adds Prime (40 a day)", "500 messages a day", "Memory across chats"],
+    highlights: ["Adds Prime", "32K context window", "700K tokens per rolling 5 hours", "Memory across chats"],
   },
   data: {
     id: "data",
@@ -115,15 +105,13 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     stripePriceEnv: "STRIPE_PRICE_DATA",
     models: ["prime", "titan", "zeus", "poseidon"],
     limits: {
-      dailyMessages: 1_500,
-      modelDailyMessages: { prime: 300 },
-      requestsPerMinute: 45,
-      maxInputChars: 120_000,
+      contextTokens: 64_000,
+      fiveHourTokens: 1_500_000,
     },
     features: { ...NO_FEATURES, memory: true, skills: true, appConnections: true },
     highlights: [
-      "Prime with 300 a day",
-      "1,500 messages a day",
+      "64K context window",
+      "1.5M tokens per rolling 5 hours",
       "Memory, skills and app connections",
     ],
   },
@@ -135,10 +123,8 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     stripePriceEnv: "STRIPE_PRICE_ENTERPRISE",
     models: ["prime", "titan", "zeus", "poseidon"],
     limits: {
-      dailyMessages: 5_000,
-      modelDailyMessages: { prime: 1_500 },
-      requestsPerMinute: 60,
-      maxInputChars: 200_000,
+      contextTokens: 128_000,
+      fiveHourTokens: 3_000_000,
     },
     features: {
       memory: true,
@@ -150,7 +136,8 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     },
     highlights: [
       "Everything in Atlas Data",
-      "Highest limits",
+      "128K context window",
+      "3M tokens per rolling 5 hours",
       "Team accounts and admin controls",
     ],
   },
