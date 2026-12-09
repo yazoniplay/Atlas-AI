@@ -15,10 +15,42 @@ export const maxDuration = 120;
 const requestSchema = z.object({
   conversationId: z.string().uuid().nullable().optional(),
   modelId: z.string(),
-  prompt: z.string().trim().min(1).max(200_000),
+  prompt: z.string().trim().min(1),
 });
 
-type RpcResult = { status?: string; event_id?: number; used_today?: number; reservation_id?: string };
+type RpcResult = {
+  status?: string;
+  event_id?: number;
+  used_tokens?: number;
+  reset_at?: string;
+  reservation_id?: string;
+};
+
+const TOKEN_ESTIMATE_CHARS_PER_TOKEN = 3.2;
+
+function estimateTokens(value: string): number {
+  return Math.max(1, Math.ceil(value.length / TOKEN_ESTIMATE_CHARS_PER_TOKEN));
+}
+
+function fitRecentHistory(
+  history: DbMessage[],
+  systemPrompt: string,
+  prompt: string,
+  contextLimit: number,
+): { messages: DbMessage[]; estimatedPromptTokens: number } | null {
+  let estimatedPromptTokens = estimateTokens(systemPrompt) + estimateTokens(prompt) + 8;
+  if (estimatedPromptTokens > contextLimit) return null;
+
+  const selected: DbMessage[] = [];
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    const messageTokens = estimateTokens(history[index].content) + 6;
+    if (estimatedPromptTokens + messageTokens > contextLimit) break;
+    selected.unshift(history[index]);
+    estimatedPromptTokens += messageTokens;
+  }
+
+  return { messages: selected, estimatedPromptTokens };
+}
 type DbMessage = { role: "user" | "assistant"; content: string };
 
 function jsonError(message: string, status: number, extra: Record<string, unknown> = {}) {
@@ -30,15 +62,19 @@ async function releaseReservation(admin: ReturnType<typeof createAdminClient>, r
   await admin.rpc("release_global_tokens", { p_user_id: userId, p_reservation_id: reservationId });
 }
 
+async function releaseUserUsage(admin: ReturnType<typeof createAdminClient>, eventId: number | undefined, userId: string) {
+  if (!eventId) return;
+  await admin.from("usage_events").delete().eq("id", eventId).eq("user_id", userId);
+}
+
 function getProviderErrorMessage(error: unknown): string {
-  if (error instanceof OpenAI.APIError) {
-    if (error.status === 401) return "Groq rejected the API key. Check GROQ_API_KEY in the server environment.";
-    if (error.status === 402) return "Groq has reached an account usage or billing limit. Check the Groq account limits.";
-    if (error.status === 429) return "Groq's current rate limit has been reached. Wait a little and try again.";
-    if (error.status >= 500) return "Groq is temporarily unavailable. Try again shortly.";
-    if (error.status === 400) return "Groq rejected this request. Check that the selected model and reasoning profile are available.";
+  if (error instanceof OpenAI.APIError && error.status === 429) {
+    return "Atlas is receiving too many requests right now. Please try again shortly.";
   }
-  return error instanceof Error ? error.message : "The model request failed. Please try again.";
+  if (error instanceof OpenAI.APIError && error.status >= 500) {
+    return "Atlas is temporarily unavailable. Please try again shortly.";
+  }
+  return "Atlas couldn't complete that response. Please try again.";
 }
 
 export async function POST(request: Request) {
@@ -75,10 +111,6 @@ export async function POST(request: Request) {
       requiredPlanName: requiredPlan.name,
     });
   }
-  if (prompt.length > account.plan.limits.maxInputChars) {
-    return jsonError("That message is too long for your plan. Shorten it and try again.", 413);
-  }
-
   let groq: OpenAI;
   try {
     groq = getGroqClient();
@@ -121,16 +153,38 @@ export async function POST(request: Request) {
       .eq("conversation_id", conversationId)
       .eq("user_id", account.user.id)
       .order("created_at", { ascending: false })
-      .limit(40);
+      .limit(300);
     if (historyError) return jsonError("Couldn't load this conversation's history.", 500);
     priorMessages = (history ?? []).reverse() as DbMessage[];
   }
 
   const modelIdentityPrompt = buildModelIdentityPrompt(model);
   const systemPrompt = DEFAULT_SYSTEM_PROMPT + "\n\n" + modelIdentityPrompt;
-  const contextText = systemPrompt.length + prompt.length + priorMessages.reduce((total, message) => total + message.content.length, 0);
-  const estimatedPromptTokens = Math.max(1, Math.ceil(contextText / 3.2));
-  const reservedTokens = estimatedPromptTokens + model.maxOutputTokens;
+  const fittedContext = fitRecentHistory(
+    priorMessages,
+    systemPrompt,
+    prompt,
+    account.plan.limits.contextTokens,
+  );
+  if (!fittedContext) {
+    return jsonError(
+      "This message exceeds your plan's context window. Shorten it or start a new conversation.",
+      413,
+      { code: "CONTEXT_LIMIT", contextLimitTokens: account.plan.limits.contextTokens },
+    );
+  }
+  priorMessages = fittedContext.messages;
+  const estimatedPromptTokens = fittedContext.estimatedPromptTokens;
+  const availableContextTokens = account.plan.limits.contextTokens - estimatedPromptTokens;
+  const outputTokenBudget = Math.min(model.maxOutputTokens, availableContextTokens);
+  if (outputTokenBudget < 64) {
+    return jsonError(
+      "This conversation is at its context capacity. Start a new conversation or shorten your message.",
+      413,
+      { code: "CONTEXT_LIMIT", contextLimitTokens: account.plan.limits.contextTokens },
+    );
+  }
+  const reservedTokens = estimatedPromptTokens + outputTokenBudget;
   const rawBudget = Number(process.env.GLOBAL_DAILY_TOKEN_BUDGET ?? "5000000");
   const dailyBudget = Number.isFinite(rawBudget) && rawBudget > 0 ? Math.floor(rawBudget) : 0;
   let reservationId: string | null = null;
@@ -141,33 +195,41 @@ export async function POST(request: Request) {
       p_reserved_tokens: reservedTokens,
       p_daily_budget: dailyBudget,
     });
-    if (error) return jsonError("Spending safeguard is unavailable. Apply the latest Supabase migration and try again.", 503);
+    if (error) return jsonError("Atlas usage controls are temporarily unavailable. Please try again later.", 503);
     const result = data as RpcResult | null;
-    if (result?.status !== "ok") return jsonError("Atlas has reached its shared daily usage safeguard. Please try again tomorrow.", 503, { code: "GLOBAL_BUDGET_REACHED" });
+    if (result?.status !== "ok") return jsonError("Atlas is temporarily at capacity. Please try again later.", 503, { code: "TEMPORARY_CAPACITY" });
     reservationId = result?.reservation_id ?? null;
   }
 
-  const modelDailyLimit = account.plan.limits.modelDailyMessages[modelId] ?? null;
-  const { data: quotaData, error: quotaError } = await admin.rpc("consume_quota", {
+  const { data: quotaData, error: quotaError } = await admin.rpc("reserve_user_usage", {
     p_user_id: account.user.id,
     p_model_id: modelId,
-    p_daily_limit: account.plan.limits.dailyMessages,
-    p_model_daily_limit: modelDailyLimit,
-    p_per_minute_limit: account.plan.limits.requestsPerMinute,
+    p_five_hour_limit: account.plan.limits.fiveHourTokens,
+    p_reserved_tokens: reservedTokens,
   });
   if (quotaError) {
     await releaseReservation(admin, reservationId, account.user.id);
-    return jsonError("Usage limits are unavailable. Apply the latest Supabase migration and try again.", 503);
+    return jsonError("Atlas usage controls are temporarily unavailable. Please try again later.", 503);
   }
   const quota = quotaData as RpcResult | null;
   if (quota?.status !== "ok") {
     await releaseReservation(admin, reservationId, account.user.id);
-    const message = quota?.status === "daily_limit"
-      ? "You've reached your daily message limit. Upgrade your plan for more room."
-      : quota?.status === "model_limit"
-        ? "You've reached this model's daily limit."
-        : "You're sending messages too quickly. Wait a moment and try again.";
-    return jsonError(message, 429, { code: quota?.status || "RATE_LIMITED", usedToday: quota?.used_today ?? 0 });
+    if (quota?.status === "usage_limit") {
+      return jsonError(
+        "You've reached your current five-hour usage capacity. Your available capacity will start refreshing soon.",
+        429,
+        {
+          code: "FIVE_HOUR_USAGE_LIMIT",
+          usedTokens: quota.used_tokens ?? 0,
+          limitTokens: account.plan.limits.fiveHourTokens,
+          resetAt: quota.reset_at ?? null,
+        },
+      );
+    }
+    return jsonError("This request exceeds your plan's available usage capacity.", 429, {
+      code: "USAGE_CAPACITY",
+      limitTokens: account.plan.limits.fiveHourTokens,
+    });
   }
 
   let finalConversationId = conversationId ?? null;
@@ -179,7 +241,8 @@ export async function POST(request: Request) {
       .single();
     if (createError || !created) {
       await releaseReservation(admin, reservationId, account.user.id);
-      return jsonError("Couldn't create a new conversation. Check that the latest database migration is applied.", 503);
+      await releaseUserUsage(admin, quota?.event_id, account.user.id);
+      return jsonError("Couldn't create a new conversation. Please try again.", 503);
     }
     finalConversationId = created.id;
   }
@@ -194,6 +257,7 @@ export async function POST(request: Request) {
   });
   if (saveUserError) {
     await releaseReservation(admin, reservationId, account.user.id);
+    await releaseUserUsage(admin, quota?.event_id, account.user.id);
     return jsonError("Couldn't save your message. Please try again.", 500);
   }
 
@@ -204,7 +268,6 @@ export async function POST(request: Request) {
   ];
 
   const encoder = new TextEncoder();
-  const usedToday = quota?.used_today ?? 1;
   const responseStream = new ReadableStream<Uint8Array>({
     async start(controller) {
       let assistantText = "";
@@ -214,12 +277,18 @@ export async function POST(request: Request) {
         controller.enqueue(encoder.encode("event: " + event + "\ndata: " + JSON.stringify(payload) + "\n\n"));
       };
 
-      send("meta", { conversationId: finalConversationId, title: conversationTitle, usedToday });
+      send("meta", {
+        conversationId: finalConversationId,
+        title: conversationTitle,
+        usedTokens: quota?.used_tokens ?? reservedTokens,
+        contextTokens: estimatedPromptTokens,
+        contextLimitTokens: account.plan.limits.contextTokens,
+      });
       try {
         const stream = await groq.chat.completions.create({
           model: model.groqModel,
           messages,
-          max_completion_tokens: model.maxOutputTokens,
+          max_completion_tokens: outputTokenBudget,
           temperature: model.temperature,
           reasoning_effort: model.reasoningEffort,
           stream: true,
@@ -251,12 +320,17 @@ export async function POST(request: Request) {
         }
 
         await admin.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", finalConversationId).eq("user_id", account.user.id);
+        const billedCompletionTokens = Math.max(completionTokens, estimateTokens(assistantText));
         await admin.from("usage_events").update({
           prompt_tokens: promptTokens,
-          completion_tokens: Math.max(completionTokens, Math.ceil(assistantText.length / 3.2)),
+          completion_tokens: billedCompletionTokens,
         }).eq("id", quota?.event_id).eq("user_id", account.user.id);
 
-        send("done", { usedToday, promptTokens, completionTokens });
+        const updatedUsageTokens = Math.max(
+          0,
+          (quota?.used_tokens ?? reservedTokens) - reservedTokens + promptTokens + billedCompletionTokens,
+        );
+        send("done", { usedTokens: updatedUsageTokens, promptTokens, completionTokens: billedCompletionTokens });
       } catch (caught) {
         const message = getProviderErrorMessage(caught);
         if (assistantText) {
@@ -269,12 +343,13 @@ export async function POST(request: Request) {
             status: "error",
           });
         }
+        const billedCompletionTokens = estimateTokens(assistantText);
         await admin.from("usage_events").update({
           prompt_tokens: promptTokens,
-          completion_tokens: Math.ceil(assistantText.length / 3.2),
+          completion_tokens: billedCompletionTokens,
         }).eq("id", quota?.event_id).eq("user_id", account.user.id);
 
-        send("error", { message: message.slice(0, 240) });
+        send("error", { message });
       } finally {
         await releaseReservation(admin, reservationId, account.user.id);
         controller.close();
