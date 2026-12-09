@@ -4,9 +4,9 @@ Atlas AI is an AI chat workspace by OpenMinde AI. It uses Next.js App Router, Ty
 
 ## Current milestone
 
-Milestones 1 and 2 are implemented: responsive chat UI, streaming model replies, Markdown/code rendering, conversation history CRUD, Supabase email/Google auth, per-user data access, server-side model entitlement checks, atomic daily/per-minute quota enforcement, and a global daily token reservation safeguard.
+Milestones 1 and 2 include the responsive chat workspace, streaming model replies, Markdown/code rendering, conversation history CRUD, Supabase email/Google auth, per-user data access, server-side model entitlement checks, atomic daily/per-minute quota enforcement, a global daily token reservation safeguard, and explicit per-request model identity context.
 
-Memory, personality settings, skills, Stripe checkout/webhooks, and app connections are intentionally later milestones.
+Memory, personality settings, skills, Stripe checkout/webhooks, and app connections are later milestones.
 
 ## Requirements
 
@@ -43,13 +43,17 @@ See .env.example for the full list.
 
 Groq's OpenAI-compatible endpoint is configured at https://api.groq.com/openai/v1. The Atlas server uses the OpenAI SDK pointed at this endpoint; no provider key is sent to the browser.
 
-Stripe variables are included as placeholders for the billing milestone. Checkout and webhook handlers are not part of this milestone.
-
 ## Model configuration
 
-Edit src/config/models.ts to map Atlas display names to the Groq model IDs. The production lineup currently uses GPT-OSS 120B (Prime), Llama 3.3 70B (Titan), GPT-OSS 20B (Zeus), and Llama 3.1 8B Instant (Poseidon).
+Edit src/config/models.ts to map Atlas display labels to Groq model IDs and reasoning profiles. The current configurations are:
+- Prime: Qwen 3.8 27B with high reasoning (Groq preview model).
+- Titan: GPT-OSS 120B with medium reasoning.
+- Zeus: GPT-OSS 20B with high reasoning.
+- Poseidon: GPT-OSS 20B with low reasoning and a shorter output ceiling.
 
-Edit src/config/plans.ts to change plan model access, message limits, rate limits, prices, and feature flags. The UI displays those settings, but src/app/api/chat/route.ts enforces access again on the server.
+Zeus and Poseidon are two response profiles over the same GPT-OSS 20B base model, rather than distinct foundation models. Prime and Titan use different model families. Groq's model catalogue changes over time, so confirm availability before replacing model IDs.
+
+The server injects the active Atlas label, underlying model ID, reasoning profile and provider into the system prompt on every request. GPT-OSS is not GPT-4: Atlas should identify itself as an OpenMinde AI product, say Groq serves the request, and state the actual model selected instead of inventing a GPT-4 architecture claim.
 
 ## Database and security
 
@@ -65,6 +69,7 @@ Edit src/config/plans.ts to change plan model access, message limits, rate limit
 
 - npm run dev — local development
 - npm run lint — ESLint
+- npm run typecheck — TypeScript checks
 - npm run build — production build
 
 ## Branding
