@@ -323,6 +323,7 @@ export async function POST(request: Request) {
         await admin.from("usage_events").update({
           prompt_tokens: promptTokens,
           completion_tokens: billedCompletionTokens,
+          reservation_expires_at: null,
         }).eq("id", quota?.event_id).eq("user_id", account.user.id);
 
         const updatedUsageTokens = Math.max(
@@ -346,6 +347,7 @@ export async function POST(request: Request) {
         await admin.from("usage_events").update({
           prompt_tokens: promptTokens,
           completion_tokens: billedCompletionTokens,
+          reservation_expires_at: null,
         }).eq("id", quota?.event_id).eq("user_id", account.user.id);
 
         send("error", { message });
