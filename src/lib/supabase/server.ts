@@ -1,19 +1,23 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { requireEnv } from "@/lib/env";
+import { requireEnvAny } from "@/lib/env";
 
 /**
- * Supabase client bound to the current user's session cookies. Use in Route
- * Handlers and Server Actions. Respects Row Level Security.
- * Create one per request — never share it across requests.
+ * Session-aware Supabase client. Uses publishable keys in the browser-safe
+ * position; only this server module reads the key from the server environment.
  */
 export async function createClient() {
   const cookieStore = await cookies();
 
   return createServerClient(
-    requireEnv("NEXT_PUBLIC_SUPABASE_URL"),
-    requireEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"),
+    requireEnvAny("NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL"),
+    requireEnvAny(
+      "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+      "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+      "SUPABASE_PUBLISHABLE_KEY",
+      "SUPABASE_ANON_KEY",
+    ),
     {
       cookies: {
         getAll() {
@@ -25,8 +29,7 @@ export async function createClient() {
               cookieStore.set(name, value, options),
             );
           } catch {
-            // Called from a context that can't set cookies. Safe to ignore:
-            // the proxy refreshes the session on the next request.
+            // Server Components cannot write cookies; proxy refreshes sessions.
           }
         },
       },
