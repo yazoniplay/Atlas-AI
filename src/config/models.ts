@@ -1,11 +1,8 @@
 /**
- * The Atlas model lineup.
+ * Atlas model lineup, routed directly through Groq.
  *
- * Each model is a display name mapped to an OpenRouter model ID. To swap the
- * underlying model, change `openrouterModel` here — nothing else needs to move.
- * Browse IDs at https://openrouter.ai/models.
- *
- * Which plans can use which model lives in `config/plans.ts`.
+ * Model IDs are Groq-hosted production models. Plan access is configured in
+ * config/plans.ts; provider credentials never leave the server.
  */
 
 export const MODEL_IDS = ["prime", "titan", "zeus", "poseidon"] as const;
@@ -18,7 +15,7 @@ export interface ModelConfig {
   tagline: string;
   /** Longer copy for the landing page lineup. */
   description: string;
-  openrouterModel: string;
+  groqModel: string;
   /** Hard ceiling on completion tokens per reply (spending safeguard). */
   maxOutputTokens: number;
   temperature: number;
@@ -30,18 +27,18 @@ export const MODELS: Record<ModelId, ModelConfig> = {
     name: "Prime",
     tagline: "Our most capable model",
     description:
-      "The flagship. Deep reasoning, long documents, hard code and careful writing.",
-    openrouterModel: "anthropic/claude-opus-5.5",
+      "The flagship. Strong reasoning for complex problems, serious coding and careful writing.",
+    groqModel: "openai/gpt-oss-120b",
     maxOutputTokens: 8192,
-    temperature: 0.7,
+    temperature: 0.6,
   },
   titan: {
     id: "titan",
     name: "Titan",
     tagline: "Strong all-rounder for real work",
     description:
-      "Fast and sharp across writing, analysis and coding. The everyday workhorse.",
-    openrouterModel: "anthropic/claude-sonnet-5.5",
+      "Fast and capable across writing, analysis and coding. The everyday workhorse.",
+    groqModel: "llama-3.3-70b-versatile",
     maxOutputTokens: 8192,
     temperature: 0.7,
   },
@@ -50,18 +47,18 @@ export const MODELS: Record<ModelId, ModelConfig> = {
     name: "Zeus",
     tagline: "Quick, capable, free",
     description:
-      "Snappy answers with a huge context window. Great for questions and drafts.",
-    openrouterModel: "deepseek/deepseek-v4.1-flash",
+      "A fast reasoning model for questions, explanations and everyday work.",
+    groqModel: "openai/gpt-oss-20b",
     maxOutputTokens: 4096,
-    temperature: 0.7,
+    temperature: 0.6,
   },
   poseidon: {
     id: "poseidon",
     name: "Poseidon",
     tagline: "Light and fast, free",
     description:
-      "A lightweight second opinion. Efficient for summaries and everyday tasks.",
-    openrouterModel: "openai/gpt-6-luna",
+      "A lightweight model for summaries, short answers and simple tasks.",
+    groqModel: "llama-3.1-8b-instant",
     maxOutputTokens: 4096,
     temperature: 0.7,
   },
