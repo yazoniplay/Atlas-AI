@@ -188,6 +188,13 @@ export function ChatWorkspace({
   }, [messages, loadingThread, streaming]);
 
   useEffect(() => {
+    const element = textareaRef.current;
+    if (!element) return;
+    element.style.height = "0px";
+    element.style.height = Math.min(element.scrollHeight, 200) + "px";
+  }, [draft]);
+
+  useEffect(() => {
     function onKeyDown(event: globalThis.KeyboardEvent) {
       const isMac = navigator.platform.toLowerCase().includes("mac");
       if ((isMac ? event.metaKey : event.ctrlKey) && event.key.toLowerCase() === "k") {
@@ -415,11 +422,6 @@ export function ChatWorkspace({
 
   function updateDraft(value: string) {
     setDraft(value);
-    const element = textareaRef.current;
-    if (element) {
-      element.style.height = "0px";
-      element.style.height = Math.min(element.scrollHeight, 200) + "px";
-    }
   }
 
   const grouped = useMemo(() => {
@@ -715,6 +717,7 @@ export function ChatWorkspace({
           </div>
           <div className="flex items-center gap-3 text-[10px] text-subtle">
             <span className="hidden sm:inline">Atlas AI <span className="px-1">/</span> OpenMinde AI</span>
+            <ThemeToggle />
             <span className="h-4 w-px bg-line" />
             <span className="hidden sm:inline">Private workspace</span>
           </div>
@@ -747,7 +750,7 @@ export function ChatWorkspace({
                     ["Understand a difficult topic", "Explain a difficult topic clearly, with a useful example."],
                     ["Plan a project", "Help me turn this idea into a practical project plan."],
                     ["Review some code", "Help me find the problem in this code and explain the fix."],
-                  ].map(([label, prompt], index) => (
+                  ].map(([label, prompt]) => (
                     <button
                       key={label}
                       type="button"
@@ -757,7 +760,6 @@ export function ChatWorkspace({
                       }}
                       className="group flex w-full items-center gap-4 border-t border-line py-3.5 text-left transition hover:pl-1"
                     >
-                      <span className="w-5 font-mono text-[10px] text-subtle">0{index + 1}</span>
                       <span className="flex-1 text-[13px] text-muted transition group-hover:text-fg">{label}</span>
                       <ArrowUp className="size-3.5 rotate-45 text-subtle transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent" />
                     </button>
