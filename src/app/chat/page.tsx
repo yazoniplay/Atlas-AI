@@ -34,7 +34,7 @@ function SetupRequired({ database = false }: { database?: boolean }) {
         </span>
         <p className="mt-7 text-[10px] font-semibold uppercase tracking-[.16em] text-accent">Workspace setup</p>
         <h1 className="mt-3 max-w-[620px] text-[34px] font-semibold leading-tight tracking-[-.045em] sm:text-[42px]">
-          Atlas is connected, but the workspace isn't ready yet.
+          Atlas is connected, but the workspace isn&apos;t ready yet.
         </h1>
         <p className="mt-4 max-w-[560px] text-[13px] leading-7 text-muted">
           {database
@@ -85,49 +85,72 @@ async function AuthenticatedChatPage() {
   // this route explicitly request-time rendered under Next Cache Components.
   await connection();
 
-  let account;
+  let account: Awaited<ReturnType<typeof getAccount>> = null;
+  let accountLoadError: string | null = null;
   try {
     account = await getAccount();
   } catch (error) {
-    const detail = error instanceof Error ? error.message : "";
-    return <SetupRequired database={detail.includes("public.profiles") || detail.includes("schema cache")} />;
+    accountLoadError = error instanceof Error ? error.message : "Account lookup failed";
+  }
+
+  if (accountLoadError) {
+    const missingSchema =
+      accountLoadError.includes("public.profiles") ||
+      accountLoadError.includes("schema cache");
+    return <SetupRequired database={missingSchema} />;
   }
 
   if (!account) redirect("/login?next=/chat");
+
+  let conversations: Array<{
+    id: string;
+    title: string;
+    model_id: string;
+    updated_at: string;
+  }> = [];
+  let usedToday = 0;
+  let workspaceUnavailable = false;
 
   try {
     const supabase = await createClient();
     const dayStart = new Date();
     dayStart.setUTCHours(0, 0, 0, 0);
 
-    const [{ data: conversations, error: conversationsError }, { count: usedToday, error: usageError }] =
-      await Promise.all([
-        supabase
-          .from("conversations")
-          .select("id, title, model_id, updated_at")
-          .eq("user_id", account.user.id)
-          .order("updated_at", { ascending: false })
-          .limit(80),
-        supabase
-          .from("usage_events")
-          .select("id", { count: "exact", head: true })
-          .eq("user_id", account.user.id)
-          .gte("created_at", dayStart.toISOString()),
-      ]);
+    const [
+      { data: conversationRows, error: conversationsError },
+      { count, error: usageError },
+    ] = await Promise.all([
+      supabase
+        .from("conversations")
+        .select("id, title, model_id, updated_at")
+        .eq("user_id", account.user.id)
+        .order("updated_at", { ascending: false })
+        .limit(80),
+      supabase
+        .from("usage_events")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", account.user.id)
+        .gte("created_at", dayStart.toISOString()),
+    ]);
 
     if (conversationsError || usageError) {
-      return <SetupRequired database />;
+      workspaceUnavailable = true;
+    } else {
+      conversations = conversationRows ?? [];
+      usedToday = count ?? 0;
     }
-
-    return (
-      <ChatWorkspace
-        userEmail={account.user.email}
-        plan={account.plan}
-        initialConversations={conversations ?? []}
-        initialUsedToday={usedToday ?? 0}
-      />
-    );
   } catch {
-    return <SetupRequired />;
+    workspaceUnavailable = true;
   }
+
+  if (workspaceUnavailable) return <SetupRequired database />;
+
+  return (
+    <ChatWorkspace
+      userEmail={account.user.email}
+      plan={account.plan}
+      initialConversations={conversations}
+      initialUsedToday={usedToday}
+    />
+  );
 }
