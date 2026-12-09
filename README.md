@@ -1,6 +1,6 @@
 # Atlas AI
 
-Atlas AI is an AI chat workspace by OpenMinde AI. It uses Next.js App Router, TypeScript, Tailwind CSS, Supabase Auth/Postgres, Stripe-ready plan configuration, and OpenRouter as the single model API.
+Atlas AI is an AI chat workspace by OpenMinde AI. It uses Next.js App Router, TypeScript, Tailwind CSS, Supabase Auth/Postgres, Stripe-ready plan configuration, and Groq as its single model API.
 
 ## Current milestone
 
@@ -13,7 +13,7 @@ Memory, personality settings, skills, Stripe checkout/webhooks, and app connecti
 - Node.js 20.9+
 - npm
 - A Supabase project
-- An OpenRouter API key
+- A Groq API key
 
 ## Local setup
 
@@ -27,7 +27,7 @@ Memory, personality settings, skills, Stripe checkout/webhooks, and app connecti
    - Enable Google provider and enter the Google OAuth client credentials.
    - Add http://localhost:3000/auth/callback to the allowed redirect URLs.
    - For production, add https://YOUR_DOMAIN/auth/callback.
-5. Add an OpenRouter key at OPENROUTER_API_KEY. The key is read only by server code. Never prefix it with NEXT_PUBLIC_.
+5. Create a Groq API key and add it as GROQ_API_KEY. The key is read only by server code. Never prefix it with NEXT_PUBLIC_.
 6. Start the app with npm run dev and open http://localhost:3000.
 
 ## Environment variables
@@ -37,15 +37,17 @@ See .env.example for the full list.
 - NEXT_PUBLIC_SUPABASE_URL: Supabase project URL.
 - NEXT_PUBLIC_SUPABASE_ANON_KEY: Supabase publishable/anon key. This is safe for browser use when RLS is enabled.
 - SUPABASE_SERVICE_ROLE_KEY: server-only key for trusted writes and quota functions. Never expose it to the browser.
-- OPENROUTER_API_KEY: server-only key for model requests.
+- GROQ_API_KEY: server-only key for Groq model requests.
 - GLOBAL_DAILY_TOKEN_BUDGET: shared daily token ceiling. Defaults to 5,000,000 tokens; set to 0 to disable the shared ceiling.
-- NEXT_PUBLIC_APP_URL: canonical app URL used for OAuth and OpenRouter request headers.
+- NEXT_PUBLIC_APP_URL: canonical app URL used for OAuth callbacks.
+
+Groq's OpenAI-compatible endpoint is configured at https://api.groq.com/openai/v1. The Atlas server uses the OpenAI SDK pointed at this endpoint; no provider key is sent to the browser.
 
 Stripe variables are included as placeholders for the billing milestone. Checkout and webhook handlers are not part of this milestone.
 
 ## Model configuration
 
-Edit src/config/models.ts to map Atlas display names to OpenRouter model IDs. All model calls use the OpenRouter-compatible OpenAI SDK client in src/lib/openrouter.ts.
+Edit src/config/models.ts to map Atlas display names to the Groq model IDs. The production lineup currently uses GPT-OSS 120B (Prime), Llama 3.3 70B (Titan), GPT-OSS 20B (Zeus), and Llama 3.1 8B Instant (Poseidon).
 
 Edit src/config/plans.ts to change plan model access, message limits, rate limits, prices, and feature flags. The UI displays those settings, but src/app/api/chat/route.ts enforces access again on the server.
 
