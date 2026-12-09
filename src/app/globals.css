@@ -1,71 +1,64 @@
 @import "tailwindcss";
 
-/*
- * Design tokens. Dark is the default theme; light is opt-in via
- * <html data-theme="light">. Components use the semantic Tailwind colors
- * below (bg-surface, text-muted, border-line, ...) so they never need
- * per-theme variants.
- */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0b0b0a;
-  --surface: #121211;
-  --raised: #191917;
-  --hover: #20201e;
-  --line: #262624;
-  --line-strong: #353530;
-  --fg: #ecebe6;
-  --muted: #a3a29b;
-  --subtle: #6f6e68;
-  --accent: #e2a04a;
-  --accent-fg: #1a1206;
-  --accent-soft: rgb(226 160 74 / 0.12);
-  --danger: #ef6a61;
-  --danger-soft: rgb(239 106 97 / 0.12);
-  --success: #6cc08a;
-  --overlay: rgb(0 0 0 / 0.6);
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.35);
+  --bg: #0b1112;
+  --surface: #11191a;
+  --raised: #172121;
+  --hover: #1d2929;
+  --line: #253231;
+  --line-strong: #354442;
+  --fg: #eef2ef;
+  --muted: #a3b0aa;
+  --subtle: #71817a;
+  --accent: #91b9ac;
+  --accent-fg: #081411;
+  --accent-soft: rgb(145 185 172 / 0.13);
+  --danger: #ed8278;
+  --danger-soft: rgb(237 130 120 / 0.12);
+  --success: #8bc6a0;
+  --overlay: rgb(0 0 0 / 0.68);
+  --shadow: 0 18px 56px rgb(0 0 0 / 0.32);
 
-  /* Code highlighting */
-  --code-bg: #0f0f0e;
-  --code-fg: #dcdad3;
-  --code-comment: #6f6e68;
-  --code-keyword: #e2a04a;
-  --code-string: #9ccb8f;
-  --code-number: #d9a7e0;
-  --code-title: #8fb9e6;
-  --code-attr: #e6c787;
+  --code-bg: #0d1414;
+  --code-fg: #dce5df;
+  --code-comment: #77877f;
+  --code-keyword: #a8c9bc;
+  --code-string: #b7c99a;
+  --code-number: #d0b0ce;
+  --code-title: #a6c8df;
+  --code-attr: #d8c29a;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #fbfaf7;
-  --surface: #f3f2ee;
+  --bg: #f7f8f5;
+  --surface: #f0f3ef;
   --raised: #ffffff;
-  --hover: #eae8e2;
-  --line: #e3e1da;
-  --line-strong: #d1cec4;
-  --fg: #1c1b18;
-  --muted: #5d5b54;
-  --subtle: #8c8a82;
-  --accent: #a8651a;
-  --accent-fg: #ffffff;
-  --accent-soft: rgb(168 101 26 / 0.1);
-  --danger: #c8372d;
-  --danger-soft: rgb(200 55 45 / 0.08);
-  --success: #2f8a4f;
-  --overlay: rgb(20 18 14 / 0.35);
-  --shadow: 0 1px 2px rgb(20 18 14 / 0.06), 0 8px 24px rgb(20 18 14 / 0.08);
+  --hover: #e8eee9;
+  --line: #dfe6e0;
+  --line-strong: #cbd6ce;
+  --fg: #17211d;
+  --muted: #56655c;
+  --subtle: #86948b;
+  --accent: #376e5e;
+  --accent-fg: #f5faf6;
+  --accent-soft: rgb(55 110 94 / 0.1);
+  --danger: #b84d43;
+  --danger-soft: rgb(184 77 67 / 0.09);
+  --success: #347b50;
+  --overlay: rgb(18 28 22 / 0.38);
+  --shadow: 0 18px 56px rgb(25 42 32 / 0.1);
 
-  --code-bg: #f4f2ec;
-  --code-fg: #2a2925;
-  --code-comment: #8c8a82;
-  --code-keyword: #a8651a;
-  --code-string: #3d7a3a;
-  --code-number: #8a3f96;
-  --code-title: #2f5f99;
-  --code-attr: #8a6416;
+  --code-bg: #f0f4f0;
+  --code-fg: #24352b;
+  --code-comment: #86948b;
+  --code-keyword: #376e5e;
+  --code-string: #577c44;
+  --code-number: #8b5a87;
+  --code-title: #426d93;
+  --code-attr: #8a6a37;
 }
 
 @theme inline {
@@ -88,28 +81,9 @@
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: var(--font-display-serif), ui-serif, Georgia, serif;
+  --font-display: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 
   --shadow-pop: var(--shadow);
-
-  --animate-fade-in: fade-in 180ms ease-out both;
-  --animate-rise: rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  --animate-pulse-dot: pulse-dot 1.2s ease-in-out infinite;
-}
-
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes rise {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes pulse-dot {
-  0%, 100% { opacity: 0.25; }
-  50% { opacity: 1; }
 }
 
 html {
@@ -133,7 +107,6 @@ body {
   outline-offset: 2px;
 }
 
-/* Thin, theme-aware scrollbars */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
@@ -149,73 +122,83 @@ body {
   }
 }
 
-/* ---------- Markdown (assistant messages) ---------- */
+/* Conversation typography */
 .prose-chat {
-  font-size: 0.9375rem;
-  line-height: 1.7;
   color: var(--fg);
+  font-size: 0.9rem;
+  line-height: 1.8;
   overflow-wrap: anywhere;
 }
 .prose-chat > :first-child { margin-top: 0; }
 .prose-chat > :last-child { margin-bottom: 0; }
-.prose-chat p { margin: 0.75em 0; }
+.prose-chat p { margin: 0.8em 0; }
 .prose-chat h1,
 .prose-chat h2,
 .prose-chat h3,
 .prose-chat h4 {
-  font-weight: 600;
+  margin: 1.5em 0 0.55em;
+  font-weight: 620;
   line-height: 1.3;
-  margin: 1.4em 0 0.5em;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
-.prose-chat h1 { font-size: 1.35em; }
-.prose-chat h2 { font-size: 1.2em; }
+.prose-chat h1 { font-size: 1.45em; }
+.prose-chat h2 { font-size: 1.22em; }
 .prose-chat h3 { font-size: 1.05em; }
 .prose-chat ul,
-.prose-chat ol { margin: 0.75em 0; padding-left: 1.4em; }
+.prose-chat ol { margin: 0.8em 0; padding-left: 1.5em; }
 .prose-chat ul { list-style: disc; }
 .prose-chat ol { list-style: decimal; }
-.prose-chat li { margin: 0.3em 0; }
+.prose-chat li { margin: 0.32em 0; }
 .prose-chat li::marker { color: var(--subtle); }
 .prose-chat a {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 2px;
-  text-decoration-thickness: 1px;
 }
-.prose-chat strong { font-weight: 600; }
+.prose-chat strong { font-weight: 650; }
 .prose-chat blockquote {
+  margin: 1.1em 0;
   border-left: 2px solid var(--line-strong);
   padding-left: 1em;
   color: var(--muted);
-  margin: 1em 0;
 }
-.prose-chat hr { border: 0; border-top: 1px solid var(--line); margin: 1.5em 0; }
+.prose-chat hr { margin: 1.6em 0; border: 0; border-top: 1px solid var(--line); }
 .prose-chat :not(pre) > code {
-  font-family: var(--font-mono);
-  font-size: 0.85em;
-  background: var(--raised);
   border: 1px solid var(--line);
   border-radius: 5px;
-  padding: 0.1em 0.35em;
+  background: var(--raised);
+  padding: 0.12em 0.38em;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
 }
 .prose-chat table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9em;
-  margin: 1em 0;
   display: block;
+  width: 100%;
+  margin: 1.2em 0;
   overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.88em;
 }
 .prose-chat th,
 .prose-chat td {
   border: 1px solid var(--line);
-  padding: 0.45em 0.75em;
+  padding: 0.55em 0.8em;
   text-align: left;
 }
 .prose-chat th { background: var(--surface); font-weight: 600; }
 
-/* ---------- highlight.js token colors ---------- */
+.atlas-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--subtle);
+}
+
+.atlas-code { background: var(--code-bg); }
+.atlas-code pre { color: var(--code-fg); }
+
+/* highlight.js */
 .hljs { color: var(--code-fg); background: transparent; }
 .hljs-comment, .hljs-quote { color: var(--code-comment); font-style: italic; }
 .hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-literal, .hljs-type { color: var(--code-keyword); }
