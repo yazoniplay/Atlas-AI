@@ -57,7 +57,7 @@ type Props = {
   userEmail: string | null;
   plan: PlanConfig;
   initialConversations: Conversation[];
-  initialUsedToday: number;
+  initialUsageTokens: number;
 };
 
 function reactNodeText(node: ReactNode): string {
@@ -145,11 +145,17 @@ function formatGroup(dateString: string): string {
   return "Older";
 }
 
+function formatTokenCount(value: number): string {
+  if (value >= 1_000_000) return (value / 1_000_000).toFixed(value >= 10_000_000 ? 0 : 1) + "M";
+  if (value >= 1_000) return (value / 1_000).toFixed(value >= 100_000 ? 0 : 1) + "K";
+  return Math.round(value).toLocaleString();
+}
+
 export function ChatWorkspace({
   userEmail,
   plan,
   initialConversations,
-  initialUsedToday,
+  initialUsageTokens,
 }: Props) {
   const router = useRouter();
   const [conversations, setConversations] = useState(initialConversations);
@@ -157,7 +163,7 @@ export function ChatWorkspace({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [modelId, setModelId] = useState<ModelId>("zeus");
   const [draft, setDraft] = useState("");
-  const [usedToday, setUsedToday] = useState(initialUsedToday);
+  const [usageTokens, setUsageTokens] = useState(initialUsageTokens);
   const [streaming, setStreaming] = useState(false);
   const [loadingThread, setLoadingThread] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -173,7 +179,7 @@ export function ChatWorkspace({
   const abortRef = useRef<AbortController | null>(null);
 
   const selectedModel = MODELS[modelId];
-  const remaining = Math.max(0, plan.limits.dailyMessages - usedToday);
+  const usagePercent = Math.min(100, (usageTokens / Math.max(1, plan.limits.fiveHourTokens)) * 100);
   const visibleConversations = useMemo(() => {
     const query = searchText.trim().toLowerCase();
     return query
@@ -321,6 +327,13 @@ export function ChatWorkspace({
 
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
+        if (payload.code === "FIVE_HOUR_USAGE_LIMIT" && payload.resetAt) {
+          const resetTime = new Date(String(payload.resetAt)).toLocaleTimeString([], {
+            hour: "numeric",
+            minute: "2-digit",
+          });
+          throw new Error("You've reached your five-hour usage capacity. Your available capacity starts refreshing around " + resetTime + ".");
+        }
         throw new Error(payload.error || "Atlas couldn't complete that request.");
       }
       if (!response.body) throw new Error("Streaming is not available in this browser.");
@@ -350,7 +363,7 @@ export function ChatWorkspace({
               const nextId = String(payload.conversationId);
               streamedConversationId = nextId;
               setActiveId(nextId);
-              setUsedToday(Number(payload.usedToday ?? usedToday));
+              setUsageTokens(Number(payload.usedTokens ?? usageTokens));
               const item: Conversation = {
                 id: nextId,
                 title: String(payload.title || "New chat"),
@@ -376,7 +389,7 @@ export function ChatWorkspace({
               throw new Error(String(payload.message || "The model request failed."));
             } else if (eventName === "done") {
               receivedDone = true;
-              setUsedToday(Number(payload.usedToday ?? usedToday + 1));
+              setUsageTokens(Number(payload.usedTokens ?? usageTokens));
             }
           }
           boundary = buffer.indexOf("\n\n");
@@ -613,11 +626,14 @@ export function ChatWorkspace({
             <div className="mt-2 h-1 overflow-hidden rounded-full bg-line">
               <div
                 className="h-full rounded-full bg-accent transition-all"
-                style={{ width: Math.min(100, (usedToday / Math.max(1, plan.limits.dailyMessages)) * 100) + "%" }}
+                style={{ width: usagePercent + "%" }}
               />
             </div>
             <p className="mt-1.5 text-[10px] text-subtle">
-              {remaining} of {plan.limits.dailyMessages} messages remaining today
+              {formatTokenCount(usageTokens)} / {formatTokenCount(plan.limits.fiveHourTokens)} tokens used · rolling 5 hours
+            </p>
+            <p className="mt-1 text-[10px] text-subtle">
+              Context window · {formatTokenCount(plan.limits.contextTokens)} tokens
             </p>
           </div>
           <div className="flex items-center gap-2 px-1">
