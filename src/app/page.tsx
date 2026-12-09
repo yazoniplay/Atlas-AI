@@ -170,7 +170,7 @@ export default function HomePage() {
 
       <footer className="mx-auto flex max-w-7xl flex-col gap-3 px-5 py-8 text-xs text-subtle sm:flex-row sm:items-center sm:justify-between sm:px-8">
         <Wordmark />
-        <p>© {new Date().getFullYear()} OpenMinde AI. Atlas AI, made to think further.</p>
+        <p>© 2026 OpenMinde AI. Atlas AI, made to think further.</p>
         <Link href="/pricing" className="hover:text-fg">Plans & pricing</Link>
       </footer>
     </main>
