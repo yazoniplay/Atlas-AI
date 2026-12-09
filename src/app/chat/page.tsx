@@ -5,8 +5,6 @@ import { getAccount } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Chat" };
-export const dynamic = "force-dynamic";
-
 export default async function ChatPage() {
   const account = await getAccount();
   if (!account) redirect("/login?next=/chat");
