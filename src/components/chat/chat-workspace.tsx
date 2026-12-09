@@ -167,6 +167,7 @@ export function ChatWorkspace({ userEmail, plan, initialConversations, initialUs
     const assistantId = "local-assistant-" + Date.now();
     setMessages((current) => [...current, userMessage, { id: assistantId, role: "assistant", content: "" }]);
 
+    let streamedConversationId = activeId;
     const controller = new AbortController();
     abortRef.current = controller;
     try {
@@ -199,6 +200,7 @@ export function ChatWorkspace({ userEmail, plan, initialConversations, initialUs
             const payload = JSON.parse(dataLine.slice(5).trim()) as Record<string, unknown>;
             if (eventName === "meta") {
               const nextId = String(payload.conversationId);
+              streamedConversationId = nextId;
               setActiveId(nextId);
               setUsedToday(Number(payload.usedToday ?? usedToday));
               const nextConversation: Conversation = {
@@ -220,7 +222,7 @@ export function ChatWorkspace({ userEmail, plan, initialConversations, initialUs
           boundary = buffer.indexOf("\n\n");
         }
       }
-      setConversations((current) => current.map((item) => item.id === activeId ? { ...item, updated_at: new Date().toISOString() } : item));
+      setConversations((current) => current.map((item) => item.id === streamedConversationId ? { ...item, updated_at: new Date().toISOString() } : item));
     } catch (caught) {
       if (!(caught instanceof Error && caught.name === "AbortError")) {
         setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
@@ -298,7 +300,6 @@ export function ChatWorkspace({ userEmail, plan, initialConversations, initialUs
           <div className="flex items-center gap-2 rounded-xl px-2 py-2">
             <div className="grid size-8 shrink-0 place-items-center rounded-full border border-line bg-hover text-xs font-semibold">{(userEmail || "A").slice(0, 1).toUpperCase()}</div>
             <div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">{userEmail || "Your account"}</p><p className="text-[10px] text-subtle">{planLabel}</p></div>
-            <ThemeToggle />
             <form action="/auth/signout" method="post"><button type="submit" className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-fg" title="Sign out"><LogOut className="size-4" /></button></form>
           </div>
         </div>
