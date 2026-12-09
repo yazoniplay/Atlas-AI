@@ -25,6 +25,7 @@ type RpcResult = {
   reset_at?: string;
   reservation_id?: string;
 };
+type DbMessage = { role: "user" | "assistant"; content: string };
 
 const TOKEN_ESTIMATE_CHARS_PER_TOKEN = 3.2;
 
@@ -51,8 +52,6 @@ function fitRecentHistory(
 
   return { messages: selected, estimatedPromptTokens };
 }
-type DbMessage = { role: "user" | "assistant"; content: string };
-
 function jsonError(message: string, status: number, extra: Record<string, unknown> = {}) {
   return NextResponse.json({ error: message, ...extra }, { status });
 }
@@ -115,8 +114,8 @@ export async function POST(request: Request) {
   try {
     groq = getGroqClient();
   } catch {
-    return jsonError("Atlas is not configured yet. Add GROQ_API_KEY to the server environment.", 503, {
-      code: "GROQ_NOT_CONFIGURED",
+    return jsonError("Atlas is not configured to respond yet. Please try again later.", 503, {
+      code: "MODEL_NOT_CONFIGURED",
     });
   }
 
