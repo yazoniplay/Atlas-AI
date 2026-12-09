@@ -46,7 +46,7 @@ function SetupRequired({ database = false }: { database?: boolean }) {
           <ol className="mt-3 space-y-2 text-[12px] leading-6 text-muted">
             <li>1. Open the Supabase SQL Editor for the project connected to Atlas.</li>
             <li>2. Run <code className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[11px]">0001_init.sql</code>, then <code className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[11px]">0002_chat_access_and_budget.sql</code>.</li>
-            <li>3. Add <code className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[11px]">GROQ_API_KEY</code> to the Vercel production environment.</li>
+            <li>3. Confirm the server-side model connection is configured in the Vercel production environment.</li>
           </ol>
           <Link
             href="https://github.com/yazoniplay/Atlas-AI/blob/main/README.md"
@@ -116,17 +116,16 @@ async function AuthenticatedChatPage() {
     model_id: string;
     updated_at: string;
   }> = [];
-  let usedToday = 0;
+  let usageTokens = 0;
   let workspaceUnavailable = false;
 
   try {
     const supabase = await createClient();
-    const dayStart = new Date();
-    dayStart.setUTCHours(0, 0, 0, 0);
+    const fiveHoursAgo = new Date(Date.now() - 5 * 60 * 60 * 1000);
 
     const [
       { data: conversationRows, error: conversationsError },
-      { count, error: usageError },
+      { data: usageRows, error: usageError },
     ] = await Promise.all([
       supabase
         .from("conversations")
@@ -136,16 +135,19 @@ async function AuthenticatedChatPage() {
         .limit(80),
       supabase
         .from("usage_events")
-        .select("id", { count: "exact", head: true })
+        .select("prompt_tokens, completion_tokens")
         .eq("user_id", account.user.id)
-        .gte("created_at", dayStart.toISOString()),
+        .gte("created_at", fiveHoursAgo.toISOString()),
     ]);
 
     if (conversationsError || usageError) {
       workspaceUnavailable = true;
     } else {
       conversations = conversationRows ?? [];
-      usedToday = count ?? 0;
+      usageTokens = (usageRows ?? []).reduce(
+        (total, row) => total + (row.prompt_tokens ?? 0) + (row.completion_tokens ?? 0),
+        0,
+      );
     }
   } catch {
     workspaceUnavailable = true;
@@ -158,7 +160,7 @@ async function AuthenticatedChatPage() {
       userEmail={account.user.email}
       plan={account.plan}
       initialConversations={conversations}
-      initialUsedToday={usedToday}
+      initialUsageTokens={usageTokens}
     />
   );
 }
