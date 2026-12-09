@@ -1,22 +1,22 @@
 /**
  * Atlas model lineup, routed directly through Groq.
  *
- * Model IDs are Groq-hosted production models. Plan access is configured in
- * config/plans.ts; provider credentials never leave the server.
+ * Zeus and Poseidon are two response profiles over GPT-OSS 20B, not two
+ * separate foundation models: Zeus uses more reasoning and Poseidon prioritizes
+ * short, fast replies. This keeps both free tiers on the same low-cost model.
  */
 
 export const MODEL_IDS = ["prime", "titan", "zeus", "poseidon"] as const;
 export type ModelId = (typeof MODEL_IDS)[number];
+export type ReasoningEffort = "low" | "medium" | "high";
 
 export interface ModelConfig {
   id: ModelId;
   name: string;
-  /** One-line summary shown in the model picker. */
   tagline: string;
-  /** Longer copy for the landing page lineup. */
   description: string;
   groqModel: string;
-  /** Hard ceiling on completion tokens per reply (spending safeguard). */
+  reasoningEffort: ReasoningEffort;
   maxOutputTokens: number;
   temperature: number;
 }
@@ -25,20 +25,20 @@ export const MODELS: Record<ModelId, ModelConfig> = {
   prime: {
     id: "prime",
     name: "Prime",
-    tagline: "Our most capable model",
-    description:
-      "The flagship. Strong reasoning for complex problems, serious coding and careful writing.",
-    groqModel: "openai/gpt-oss-120b",
+    tagline: "Our most capable reasoning profile",
+    description: "Frontier-style reasoning for complex architecture, difficult code and multi-step analysis.",
+    groqModel: "qwen/qwen3.8-27b",
+    reasoningEffort: "high",
     maxOutputTokens: 8192,
-    temperature: 0.6,
+    temperature: 1,
   },
   titan: {
     id: "titan",
     name: "Titan",
     tagline: "Strong all-rounder for real work",
-    description:
-      "Fast and capable across writing, analysis and coding. The everyday workhorse.",
-    groqModel: "llama-3.3-70b-versatile",
+    description: "A powerful general-purpose model for research, long-form writing and nuanced synthesis.",
+    groqModel: "openai/gpt-oss-120b",
+    reasoningEffort: "medium",
     maxOutputTokens: 8192,
     temperature: 0.7,
   },
@@ -46,25 +46,24 @@ export const MODELS: Record<ModelId, ModelConfig> = {
     id: "zeus",
     name: "Zeus",
     tagline: "Quick, capable, free",
-    description:
-      "A fast reasoning model for questions, explanations and everyday work.",
+    description: "A balanced GPT-OSS 20B profile for brainstorming, drafting and rapid problem-solving.",
     groqModel: "openai/gpt-oss-20b",
+    reasoningEffort: "high",
     maxOutputTokens: 4096,
-    temperature: 0.6,
+    temperature: 0.7,
   },
   poseidon: {
     id: "poseidon",
     name: "Poseidon",
     tagline: "Light and fast, free",
-    description:
-      "A lightweight model for summaries, short answers and simple tasks.",
-    groqModel: "llama-3.1-8b-instant",
-    maxOutputTokens: 4096,
+    description: "A lightweight GPT-OSS 20B profile with lower reasoning effort and shorter answers.",
+    groqModel: "openai/gpt-oss-20b",
+    reasoningEffort: "low",
+    maxOutputTokens: 2048,
     temperature: 0.7,
   },
 };
 
-/** Display order in the picker and on the landing page (best first). */
 export const MODEL_ORDER: ModelId[] = ["prime", "titan", "zeus", "poseidon"];
 
 export function isModelId(value: unknown): value is ModelId {
