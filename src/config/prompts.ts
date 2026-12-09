@@ -31,5 +31,5 @@ export function buildModelIdentityPrompt(model: {
     `Reasoning profile: ${model.reasoningEffort}.`,
     "Use this exact context when asked which Atlas model is responding. Do not substitute GPT-4 or any other model identity.",
     "If the underlying model ID starts with 'openai/gpt-oss-', identify it as GPT-OSS, not GPT-4. GPT-OSS is a separate open-weight model family.",
-  ].join("\\n");
+  ].join("\n");
 }
