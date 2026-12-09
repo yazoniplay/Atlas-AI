@@ -6,7 +6,7 @@ import { DEFAULT_SYSTEM_PROMPT } from "@/config/prompts";
 import { MODELS, isModelId } from "@/config/models";
 import { cheapestPlanFor, planAllowsModel } from "@/config/plans";
 import { getAccount } from "@/lib/auth";
-import { getOpenRouterClient } from "@/lib/openrouter";
+import { getGroqClient } from "@/lib/groq";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -28,6 +28,17 @@ function jsonError(message: string, status: number, extra: Record<string, unknow
 async function releaseReservation(admin: ReturnType<typeof createAdminClient>, reservationId: string | null, userId: string) {
   if (!reservationId) return;
   await admin.rpc("release_global_tokens", { p_user_id: userId, p_reservation_id: reservationId });
+}
+
+function getProviderErrorMessage(error: unknown): string {
+  if (error instanceof OpenAI.APIError) {
+    if (error.status === 401) return "Groq rejected the API key. Check GROQ_API_KEY in the server environment.";
+    if (error.status === 402) return "Groq has reached an account usage or billing limit. Check the Groq account limits.";
+    if (error.status === 429) return "Groq's current rate limit has been reached. Wait a little and try again.";
+    if (error.status >= 500) return "Groq is temporarily unavailable. Try again shortly.";
+    if (error.status === 400) return "Groq rejected this request. Check that the selected model is available.";
+  }
+  return error instanceof Error ? error.message : "The model request failed. Please try again.";
 }
 
 export async function POST(request: Request) {
@@ -68,11 +79,13 @@ export async function POST(request: Request) {
     return jsonError("That message is too long for your plan. Shorten it and try again.", 413);
   }
 
-  let openrouter: OpenAI;
+  let groq: OpenAI;
   try {
-    openrouter = getOpenRouterClient();
+    groq = getGroqClient();
   } catch {
-    return jsonError("Atlas is not configured yet. Add OPENROUTER_API_KEY to the server environment.", 503);
+    return jsonError("Atlas is not configured yet. Add GROQ_API_KEY to the server environment.", 503, {
+      code: "GROQ_NOT_CONFIGURED",
+    });
   }
 
   let supabase;
@@ -199,10 +212,10 @@ export async function POST(request: Request) {
 
       send("meta", { conversationId: finalConversationId, title: conversationTitle, usedToday });
       try {
-        const stream = await openrouter.chat.completions.create({
-          model: model.openrouterModel,
+        const stream = await groq.chat.completions.create({
+          model: model.groqModel,
           messages,
-          max_tokens: model.maxOutputTokens,
+          max_completion_tokens: model.maxOutputTokens,
           temperature: model.temperature,
           stream: true,
           stream_options: { include_usage: true },
@@ -239,7 +252,7 @@ export async function POST(request: Request) {
 
         send("done", { usedToday, promptTokens, completionTokens });
       } catch (caught) {
-        const message = caught instanceof Error ? caught.message : "The model request failed. Please try again.";
+        const message = getProviderErrorMessage(caught);
         if (assistantText) {
           await admin.from("messages").insert({
             conversation_id: finalConversationId,
