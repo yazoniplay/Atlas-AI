@@ -9,6 +9,11 @@
 
 drop function if exists public.consume_quota(uuid, text, integer, integer, integer);
 
+-- A crashed/abandoned in-flight request must not reserve capacity for five
+-- hours. Completed rows clear this value; unfinished reservations expire.
+alter table public.usage_events
+  add column if not exists reservation_expires_at timestamptz;
+
 create or replace function public.reserve_user_usage(
   p_user_id uuid,
   p_model_id text,
@@ -52,7 +57,8 @@ begin
     into v_used_tokens
     from public.usage_events
     where user_id = p_user_id
-      and created_at > now() - interval '5 hours';
+      and created_at > now() - interval '5 hours'
+      and (reservation_expires_at is null or reservation_expires_at > now());
 
   if v_used_tokens + p_reserved_tokens > p_five_hour_limit then
     v_remaining_tokens := v_used_tokens;
@@ -62,15 +68,19 @@ begin
     -- recorded usage events in this rolling window.
     for v_event in
       select
-        created_at,
+        case
+          when reservation_expires_at is null then created_at + interval '5 hours'
+          else least(created_at + interval '5 hours', reservation_expires_at)
+        end as expires_at,
         (prompt_tokens::bigint + completion_tokens::bigint) as token_cost
       from public.usage_events
       where user_id = p_user_id
         and created_at > now() - interval '5 hours'
-      order by created_at asc, id asc
+        and (reservation_expires_at is null or reservation_expires_at > now())
+      order by expires_at asc, id asc
     loop
       v_remaining_tokens := greatest(0, v_remaining_tokens - v_event.token_cost);
-      v_reset_at := v_event.created_at + interval '5 hours';
+      v_reset_at := v_event.expires_at;
       exit when v_remaining_tokens + p_reserved_tokens <= p_five_hour_limit;
     end loop;
 
@@ -88,13 +98,15 @@ begin
     user_id,
     model_id,
     prompt_tokens,
-    completion_tokens
+    completion_tokens,
+    reservation_expires_at
   )
   values (
     p_user_id,
     p_model_id,
     p_reserved_tokens,
-    0
+    0,
+    now() + interval '30 minutes'
   )
   returning id into v_event_id;
 
