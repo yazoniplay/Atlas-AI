@@ -56,6 +56,14 @@ function SetupRequired({ database = false }: { database?: boolean }) {
           >
             Read the setup instructions <ArrowUpRight className="size-3.5" />
           </Link>
+          <Link
+            href="https://supabase.com/dashboard/project/jfpqfwmhkjgbgxhwqjzn/sql/new"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 flex items-center gap-2 text-[11px] font-medium text-accent hover:underline"
+          >
+            Open the Atlas database SQL editor <ArrowUpRight className="size-3.5" />
+          </Link>
         </div>
         <div className="mt-6 flex items-center gap-3">
           <Link
