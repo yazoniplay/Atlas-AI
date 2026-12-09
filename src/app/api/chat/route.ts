@@ -102,7 +102,7 @@ export async function POST(request: Request) {
   }
 
   let priorMessages: DbMessage[] = [];
-  let conversationTitle = prompt.replace(/\\s+/g, " ").trim().slice(0, 64) || "New chat";
+  let conversationTitle = prompt.replace(/\s+/g, " ").trim().slice(0, 64) || "New chat";
 
   if (conversationId) {
     const { data: conversation, error: conversationError } = await supabase
@@ -127,7 +127,7 @@ export async function POST(request: Request) {
   }
 
   const modelIdentityPrompt = buildModelIdentityPrompt(model);
-  const systemPrompt = DEFAULT_SYSTEM_PROMPT + "\\n\\n" + modelIdentityPrompt;
+  const systemPrompt = DEFAULT_SYSTEM_PROMPT + "\n\n" + modelIdentityPrompt;
   const contextText = systemPrompt.length + prompt.length + priorMessages.reduce((total, message) => total + message.content.length, 0);
   const estimatedPromptTokens = Math.max(1, Math.ceil(contextText / 3.2));
   const reservedTokens = estimatedPromptTokens + model.maxOutputTokens;
@@ -211,7 +211,7 @@ export async function POST(request: Request) {
       let promptTokens = estimatedPromptTokens;
       let completionTokens = 0;
       const send = (event: string, payload: Record<string, unknown>) => {
-        controller.enqueue(encoder.encode("event: " + event + "\\ndata: " + JSON.stringify(payload) + "\\n\\n"));
+        controller.enqueue(encoder.encode("event: " + event + "\ndata: " + JSON.stringify(payload) + "\n\n"));
       };
 
       send("meta", { conversationId: finalConversationId, title: conversationTitle, usedToday });
