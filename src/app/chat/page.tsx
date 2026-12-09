@@ -121,7 +121,8 @@ async function AuthenticatedChatPage() {
 
   try {
     const supabase = await createClient();
-    const fiveHoursAgo = new Date(Date.now() - 5 * 60 * 60 * 1000);
+    const now = new Date();
+    const fiveHoursAgo = new Date(now.getTime() - 5 * 60 * 60 * 1000);
 
     const [
       { data: conversationRows, error: conversationsError },
@@ -135,9 +136,10 @@ async function AuthenticatedChatPage() {
         .limit(80),
       supabase
         .from("usage_events")
-        .select("prompt_tokens, completion_tokens")
+        .select("prompt_tokens, completion_tokens, reservation_expires_at")
         .eq("user_id", account.user.id)
-        .gte("created_at", fiveHoursAgo.toISOString()),
+        .gte("created_at", fiveHoursAgo.toISOString())
+        .or("reservation_expires_at.is.null,reservation_expires_at.gt." + now.toISOString()),
     ]);
 
     if (conversationsError || usageError) {
