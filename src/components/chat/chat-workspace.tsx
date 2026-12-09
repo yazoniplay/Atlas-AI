@@ -203,8 +203,6 @@ export function ChatWorkspace({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // startNewChat is intentionally stable for the lifetime of this component.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function startNewChat() {
