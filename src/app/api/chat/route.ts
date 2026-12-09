@@ -38,7 +38,20 @@ export async function POST(request: Request) {
   if (!isModelId(rawModelId)) return jsonError("That model is not available.", 400);
   const modelId = rawModelId;
 
-  const account = await getAccount();
+  let account;
+  try {
+    account = await getAccount();
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "";
+    const missingSchema = detail.includes("public.profiles") || detail.includes("schema cache");
+    return jsonError(
+      missingSchema
+        ? "Atlas database setup is incomplete. Apply the Supabase migrations from the repository README."
+        : "Atlas couldn't load your account. Check the Supabase environment variables.",
+      503,
+      { code: missingSchema ? "DATABASE_NOT_READY" : "ACCOUNT_LOOKUP_FAILED" },
+    );
+  }
   if (!account) return jsonError("Sign in to use Atlas AI.", 401);
 
   const model = MODELS[modelId];
@@ -62,8 +75,18 @@ export async function POST(request: Request) {
     return jsonError("Atlas is not configured yet. Add OPENROUTER_API_KEY to the server environment.", 503);
   }
 
-  const supabase = await createClient();
-  const admin = createAdminClient();
+  let supabase;
+  let admin;
+  try {
+    supabase = await createClient();
+    admin = createAdminClient();
+  } catch {
+    return jsonError(
+      "Atlas database credentials are missing or incomplete. Check the Supabase environment variables in Vercel.",
+      503,
+      { code: "SUPABASE_NOT_CONFIGURED" },
+    );
+  }
   let priorMessages: DbMessage[] = [];
   let conversationTitle = prompt.replace(/\s+/g, " ").trim().slice(0, 64) || "New chat";
 
