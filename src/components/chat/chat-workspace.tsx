@@ -1,14 +1,13 @@
 "use client";
 
-import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { isValidElement, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import {
   ArrowUp, Check, ChevronDown, Copy, Ellipsis, LockKeyhole, LogOut,
-  Menu, MessageSquare, Moon, PanelLeftClose, Pencil, Plus, Sparkles,
-  Sun, Trash2, X,
+  Menu, MessageSquare, PanelLeftClose, Pencil, Plus, Sparkles, Trash2, X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { LogoMark, Wordmark } from "@/components/brand";
@@ -25,7 +24,14 @@ type Props = {
   initialUsedToday: number;
 };
 
-function CodeSnippet({ code, language }: { code: string; language?: string }) {
+function textFromReactNode(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(textFromReactNode).join("");
+  if (isValidElement<{ children?: ReactNode }>(node)) return textFromReactNode(node.props.children);
+  return "";
+}
+
+function CodeSnippet({ code, children }: { code: string; children: ReactNode }) {
   const [copied, setCopied] = useState(false);
   async function copyCode() {
     try {
@@ -39,23 +45,20 @@ function CodeSnippet({ code, language }: { code: string; language?: string }) {
   return (
     <div className="group relative my-4 overflow-hidden rounded-xl border border-line bg-[#0d0e0e]">
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 text-[10px] text-white/55">
-        <span>{language || "CODE"}</span>
+        <span>CODE</span>
         <button type="button" onClick={copyCode} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 transition hover:bg-white/10 hover:text-white" aria-label="Copy code">
           {copied ? <Check className="size-3" /> : <Copy className="size-3" />}{copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="overflow-x-auto p-4 text-[12px] leading-6 text-[#e2e4df]"><code className="font-mono">{code}</code></pre>
+      <pre className="overflow-x-auto p-4 text-[12px] leading-6 text-[#e2e4df]">{children}</pre>
     </div>
   );
 }
 
 const markdownComponents: Components = {
-  pre({ children }) { return <>{children}</>; },
+  pre({ children }) { return <CodeSnippet code={textFromReactNode(children)}>{children}</CodeSnippet>; },
   code({ className, children }) {
-    const source = String(children).replace(/\n$/, "");
-    const language = /language-([\w-]+)/.exec(className || "")?.[1];
-    if (className || source.includes("\n")) return <CodeSnippet code={source} language={language} />;
-    return <code className="rounded-md border border-line bg-raised px-1.5 py-0.5 font-mono text-[.86em]">{children}</code>;
+    return <code className={className || "rounded-md border border-line bg-raised px-1.5 py-0.5 font-mono text-[.86em]"}>{children}</code>;
   },
 };
 
@@ -73,7 +76,7 @@ export function ChatWorkspace({ userEmail, plan, initialConversations, initialUs
   const [usedToday, setUsedToday] = useState(initialUsedToday);
   const [streaming, setStreaming] = useState(false);
   const [loadingThread, setLoadingThread] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [upgradeModel, setUpgradeModel] = useState<ModelId | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -237,19 +240,13 @@ export function ChatWorkspace({ userEmail, plan, initialConversations, initialUs
     }
   }
 
-  function toggleTheme() {
-    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    document.documentElement.dataset.theme = next;
-    try { localStorage.setItem("atlas-theme", next); } catch { /* no-op */ }
-  }
-
   return (
     <div className="flex h-dvh min-h-[32rem] overflow-hidden bg-bg">
       {sidebarOpen && <button aria-label="Close sidebar" onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-30 bg-overlay/70 md:hidden" />}
-      <aside className={"fixed inset-y-0 left-0 z-40 flex w-[17rem] shrink-0 flex-col border-r border-line bg-surface transition-transform duration-200 md:relative md:translate-x-0 " + (sidebarOpen ? "translate-x-0" : "-translate-x-full md:hidden")}>
+      <aside className={"fixed inset-y-0 left-0 z-40 flex w-[17rem] shrink-0 flex-col border-r border-line bg-surface transition-transform duration-200 md:relative md:translate-x-0 " + (sidebarOpen ? "translate-x-0" : "-translate-x-full")}>
         <div className="flex h-[4.25rem] items-center justify-between border-b border-line px-4">
           <Wordmark />
-          <button type="button" onClick={() => setSidebarOpen(false)} className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-fg md:flex" aria-label="Collapse sidebar"><PanelLeftClose className="size-4" /></button>
+          <button type="button" onClick={() => setSidebarOpen(false)} className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-fg md:hidden" aria-label="Close sidebar"><PanelLeftClose className="size-4" /></button>
         </div>
         <div className="p-3">
           <button type="button" onClick={startNewChat} className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3 text-sm font-semibold text-accent-fg transition hover:brightness-110">
@@ -310,7 +307,7 @@ export function ChatWorkspace({ userEmail, plan, initialConversations, initialUs
       <section className="flex min-w-0 flex-1 flex-col">
         <header className="relative z-20 flex h-[4.25rem] shrink-0 items-center justify-between border-b border-line bg-bg/90 px-3 backdrop-blur-xl sm:px-5">
           <div className="flex min-w-0 items-center gap-2">
-            {!sidebarOpen && <button type="button" onClick={() => setSidebarOpen(true)} className="grid size-9 place-items-center rounded-xl text-muted hover:bg-hover hover:text-fg" aria-label="Open sidebar"><Menu className="size-4" /></button>}
+            {!sidebarOpen && <button type="button" onClick={() => setSidebarOpen(true)} className="grid size-9 place-items-center rounded-xl text-muted hover:bg-hover hover:text-fg md:hidden" aria-label="Open sidebar"><Menu className="size-4" /></button>}
             <div className="relative">
               <button type="button" onClick={() => setModelMenuOpen((open) => !open)} className="flex h-9 items-center gap-2 rounded-xl border border-line bg-surface px-3 text-xs font-medium transition hover:border-line-strong">
                 <span className="grid size-5 place-items-center rounded-md bg-accent-soft text-accent"><Sparkles className="size-3" /></span>
@@ -334,7 +331,7 @@ export function ChatWorkspace({ userEmail, plan, initialConversations, initialUs
           </div>
           <div className="flex items-center gap-2">
             <span className="hidden text-[10px] text-subtle sm:inline-flex">Atlas AI <span className="mx-1.5">·</span> by OpenMinde AI</span>
-            <button type="button" onClick={toggleTheme} className="grid size-9 place-items-center rounded-xl text-muted transition hover:bg-hover hover:text-fg" title="Toggle theme"><Sun className="hidden size-4 [html[data-theme=light]_&]:block" /><Moon className="size-4 [html[data-theme=light]_&]:hidden" /></button>
+            <ThemeToggle />
           </div>
         </header>
 
