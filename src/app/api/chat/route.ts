@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import OpenAI from "openai";
 import { z } from "zod";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
-import { DEFAULT_SYSTEM_PROMPT } from "@/config/prompts";
+import { DEFAULT_SYSTEM_PROMPT, buildModelIdentityPrompt } from "@/config/prompts";
 import { MODELS, isModelId } from "@/config/models";
 import { cheapestPlanFor, planAllowsModel } from "@/config/plans";
 import { getAccount } from "@/lib/auth";
@@ -36,7 +36,7 @@ function getProviderErrorMessage(error: unknown): string {
     if (error.status === 402) return "Groq has reached an account usage or billing limit. Check the Groq account limits.";
     if (error.status === 429) return "Groq's current rate limit has been reached. Wait a little and try again.";
     if (error.status >= 500) return "Groq is temporarily unavailable. Try again shortly.";
-    if (error.status === 400) return "Groq rejected this request. Check that the selected model is available.";
+    if (error.status === 400) return "Groq rejected this request. Check that the selected model and reasoning profile are available.";
   }
   return error instanceof Error ? error.message : "The model request failed. Please try again.";
 }
@@ -100,8 +100,9 @@ export async function POST(request: Request) {
       { code: "SUPABASE_NOT_CONFIGURED" },
     );
   }
+
   let priorMessages: DbMessage[] = [];
-  let conversationTitle = prompt.replace(/\s+/g, " ").trim().slice(0, 64) || "New chat";
+  let conversationTitle = prompt.replace(/\\s+/g, " ").trim().slice(0, 64) || "New chat";
 
   if (conversationId) {
     const { data: conversation, error: conversationError } = await supabase
@@ -113,6 +114,7 @@ export async function POST(request: Request) {
     if (conversationError) return jsonError("Couldn't verify this conversation.", 500);
     if (!conversation) return jsonError("Conversation not found.", 404);
     conversationTitle = conversation.title;
+
     const { data: history, error: historyError } = await supabase
       .from("messages")
       .select("role, content")
@@ -124,7 +126,9 @@ export async function POST(request: Request) {
     priorMessages = (history ?? []).reverse() as DbMessage[];
   }
 
-  const contextText = DEFAULT_SYSTEM_PROMPT.length + prompt.length + priorMessages.reduce((total, message) => total + message.content.length, 0);
+  const modelIdentityPrompt = buildModelIdentityPrompt(model);
+  const systemPrompt = DEFAULT_SYSTEM_PROMPT + "\\n\\n" + modelIdentityPrompt;
+  const contextText = systemPrompt.length + prompt.length + priorMessages.reduce((total, message) => total + message.content.length, 0);
   const estimatedPromptTokens = Math.max(1, Math.ceil(contextText / 3.2));
   const reservedTokens = estimatedPromptTokens + model.maxOutputTokens;
   const rawBudget = Number(process.env.GLOBAL_DAILY_TOKEN_BUDGET ?? "5000000");
@@ -194,7 +198,7 @@ export async function POST(request: Request) {
   }
 
   const messages: ChatCompletionMessageParam[] = [
-    { role: "system", content: DEFAULT_SYSTEM_PROMPT },
+    { role: "system", content: systemPrompt },
     ...priorMessages.map((message) => ({ role: message.role, content: message.content } as ChatCompletionMessageParam)),
     { role: "user", content: prompt },
   ];
@@ -207,7 +211,7 @@ export async function POST(request: Request) {
       let promptTokens = estimatedPromptTokens;
       let completionTokens = 0;
       const send = (event: string, payload: Record<string, unknown>) => {
-        controller.enqueue(encoder.encode("event: " + event + "\ndata: " + JSON.stringify(payload) + "\n\n"));
+        controller.enqueue(encoder.encode("event: " + event + "\\ndata: " + JSON.stringify(payload) + "\\n\\n"));
       };
 
       send("meta", { conversationId: finalConversationId, title: conversationTitle, usedToday });
@@ -217,6 +221,7 @@ export async function POST(request: Request) {
           messages,
           max_completion_tokens: model.maxOutputTokens,
           temperature: model.temperature,
+          reasoning_effort: model.reasoningEffort,
           stream: true,
           stream_options: { include_usage: true },
         });
@@ -244,6 +249,7 @@ export async function POST(request: Request) {
           });
           if (saveAssistantError) throw new Error("Atlas replied, but the reply could not be saved to your history.");
         }
+
         await admin.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", finalConversationId).eq("user_id", account.user.id);
         await admin.from("usage_events").update({
           prompt_tokens: promptTokens,
@@ -267,6 +273,7 @@ export async function POST(request: Request) {
           prompt_tokens: promptTokens,
           completion_tokens: Math.ceil(assistantText.length / 3.2),
         }).eq("id", quota?.event_id).eq("user_id", account.user.id);
+
         send("error", { message: message.slice(0, 240) });
       } finally {
         await releaseReservation(admin, reservationId, account.user.id);
