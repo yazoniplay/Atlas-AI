@@ -45,7 +45,7 @@ function SetupRequired({ database = false }: { database?: boolean }) {
           <p className="text-[11px] font-semibold">Required setup</p>
           <ol className="mt-3 space-y-2 text-[12px] leading-6 text-muted">
             <li>1. Open the Supabase SQL Editor for the project connected to Atlas.</li>
-            <li>2. Run <code className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[11px]">0001_init.sql</code>, then <code className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[11px]">0002_chat_access_and_budget.sql</code>.</li>
+            <li>2. Run <code className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[11px]">0001_init.sql</code>, <code className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[11px]">0002_chat_access_and_budget.sql</code>, then <code className="rounded border border-line bg-raised px-1.5 py-0.5 font-mono text-[11px]">0003_five_hour_token_usage.sql</code>.</li>
             <li>3. Confirm the server-side model connection is configured in the Vercel production environment.</li>
           </ol>
           <Link
