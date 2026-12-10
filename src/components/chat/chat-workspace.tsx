@@ -613,9 +613,10 @@ export function ChatWorkspace({
                         <button
                           type="button"
                           onClick={() => void openConversation(conversation)}
+                          title={sidebarCollapsed ? conversation.title : undefined}
                           className={cn("flex min-w-0 flex-1 items-center py-2.5 text-left", sidebarCollapsed ? "justify-center px-0" : "gap-2.5 px-3")}
                         >
-                          <MessageSquare title={conversation.title} className={cn("size-3.5 shrink-0", activeId === conversation.id ? "text-accent" : "text-subtle")} />
+                          <MessageSquare className={cn("size-3.5 shrink-0", activeId === conversation.id ? "text-accent" : "text-subtle")} />
                           {!sidebarCollapsed && <span className="truncate text-[12px] text-fg">{conversation.title}</span>}
                         </button>
                         <button
