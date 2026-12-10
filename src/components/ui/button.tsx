@@ -6,22 +6,23 @@ type Variant = "primary" | "accent" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-fg text-bg hover:opacity-90",
-  accent: "bg-accent text-accent-fg hover:brightness-110",
+  // Cobalt is reserved for the one primary action in a view.
+  primary: "bg-accent text-accent-fg hover:bg-accent-hover",
+  accent: "bg-accent text-accent-fg hover:bg-accent-hover",
   secondary: "border border-line-strong bg-raised text-fg hover:bg-hover",
   ghost: "text-muted hover:bg-hover hover:text-fg",
-  danger: "bg-danger text-white hover:brightness-110",
+  danger: "bg-danger text-white hover:opacity-90",
 };
 
 const sizes: Record<Size, string> = {
   sm: "h-8 px-3 text-[13px] gap-1.5",
-  md: "h-10 px-4 text-sm gap-2",
+  md: "h-9 px-3.5 text-[14px] gap-2",
   lg: "h-11 px-5 text-[15px] gap-2",
 };
 
 export const buttonClasses = (variant: Variant = "primary", size: Size = "md", className?: string) =>
   cn(
-    "inline-flex shrink-0 items-center justify-center rounded-lg font-medium transition-[background-color,color,opacity,filter] duration-150 disabled:pointer-events-none disabled:opacity-50",
+    "inline-flex shrink-0 items-center justify-center rounded-lg font-medium transition-[background-color,color,opacity] duration-150 disabled:pointer-events-none disabled:opacity-50",
     variants[variant],
     sizes[size],
     className,
