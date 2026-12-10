@@ -187,7 +187,7 @@ export async function POST(request: Request) {
         `Today's date in the user's primary timezone (Europe/Stockholm) is ${new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Stockholm", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())}.`,
         "Treat requests for current trends, latest developments, present-day market conditions, and recent research as requests about the current date—not 2024 or another historical year.",
         "For current trend analysis, prioritize sources published within the last 18 months. Use older sources only for clearly labeled historical baselines or when the user explicitly requests historical analysis.",
-      ].join("\\n")
+      ].join("\n")
     : "";
   const systemPrompt = [
     DEFAULT_SYSTEM_PROMPT,
