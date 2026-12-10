@@ -8,6 +8,12 @@ test("does not research ordinary reasoning prompts", () => {
   assert.equal(shouldSearchWeb("Explain how HTTPS works in three sentences.", "general"), false);
 });
 
+test("researches historical timelines and factual attribution questions", () => {
+  assert.equal(shouldSearchWeb("Explain the history of the internet in great detail.", "general"), true);
+  assert.equal(shouldSearchWeb("Give me a timeline of the development of TCP/IP.", "general"), true);
+  assert.equal(shouldSearchWeb("Who invented packet switching?", "general"), true);
+  assert.equal(shouldSearchWeb("Explain what a network packet is.", "general"), false);
+});
 test("researches explicit web research and source requests", () => {
   assert.equal(shouldSearchWeb("Research the latest developments in AI.", "general"), true);
   assert.equal(shouldSearchWeb("Find at least three credible sources and cite every important claim.", "general"), true);
