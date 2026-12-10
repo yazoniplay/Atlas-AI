@@ -167,6 +167,7 @@ export function ChatWorkspace({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [modelId, setModelId] = useState<ModelId>("zeus");
   const [mode, setMode] = useState<"general" | "coding">("general");
+  const [repoUrl, setRepoUrl] = useState("");
   const [draft, setDraft] = useState("");
   const [usageTokens, setUsageTokens] = useState(initialUsageTokens);
   const [streaming, setStreaming] = useState(false);
@@ -360,7 +361,7 @@ export function ChatWorkspace({
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversationId: activeId, modelId, mode, prompt }),
+        body: JSON.stringify({ conversationId: activeId, modelId, mode, repoUrl: repoUrl.trim(), prompt }),
         signal: controller.signal,
       });
 
@@ -954,6 +955,22 @@ export function ChatWorkspace({
               onSubmit={submitMessage}
               className="atlas-composer rounded-[24px] border border-line-strong bg-raised shadow-[0_8px_32px_rgb(0_0_0/.07)] transition focus-within:border-accent/45 focus-within:shadow-[0_8px_34px_rgb(0_0_0/.09)]"
             >
+              {mode === "coding" && (
+                <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
+                  <Code2 className="size-3.5 shrink-0 text-accent" />
+                  <input
+                    type="url"
+                    value={repoUrl}
+                    onChange={(event) => setRepoUrl(event.target.value)}
+                    placeholder="Connect a public GitHub repository (optional)"
+                    aria-label="Public GitHub repository URL"
+                    className="min-w-0 flex-1 bg-transparent text-[11px] text-fg outline-none placeholder:text-subtle"
+                    autoComplete="url"
+                    spellCheck={false}
+                  />
+                  <span className="shrink-0 rounded-full border border-line px-2 py-1 text-[9px] font-medium text-muted">READ ONLY</span>
+                </div>
+              )}
               <textarea
                 ref={textareaRef}
                 rows={1}
