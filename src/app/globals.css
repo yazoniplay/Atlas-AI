@@ -367,3 +367,101 @@ body {
 .hljs-meta { color: var(--subtle); }
 .hljs-emphasis { font-style: italic; }
 .hljs-strong { font-weight: 600; }
+
+
+/* ---------- Expanded product-wide motion pass ---------- */
+/* Motion is stateful and tactile across chat, menus, forms and marketing UI. */
+@keyframes atlas-panel-enter {
+  from { opacity: 0; transform: translate3d(0, 7px, 0) scale(.99); filter: blur(2px); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); filter: blur(0); }
+}
+@keyframes atlas-chip-enter {
+  from { opacity: 0; transform: translate3d(0, 5px, 0) scale(.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes atlas-activity-pulse {
+  0%, 100% { opacity: .55; transform: scale(.88); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+@keyframes atlas-content-reveal {
+  from { opacity: 0; clip-path: inset(0 0 8% 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+@keyframes atlas-mode-swap {
+  from { opacity: .35; transform: translateY(5px) scale(.985); filter: blur(2px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+
+.atlas-app :where([role="menu"], [role="listbox"], [role="dialog"], [data-state="open"]) {
+  animation: atlas-panel-enter 260ms var(--motion-spring) both;
+}
+.atlas-app :where(details[open] > :not(summary)) {
+  animation: atlas-panel-enter 240ms var(--motion-ease) both;
+}
+.atlas-app :where(button, a, summary) {
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: center;
+}
+.atlas-app :where(button:not(:disabled), a, summary) {
+  transition:
+    color 200ms var(--motion-ease),
+    background-color 220ms var(--motion-ease),
+    border-color 220ms var(--motion-ease),
+    box-shadow 260ms var(--motion-ease),
+    opacity 200ms var(--motion-ease),
+    scale 220ms var(--motion-spring),
+    translate 220ms var(--motion-spring);
+}
+.atlas-app :where(input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
+  transition:
+    border-color 220ms var(--motion-ease),
+    box-shadow 280ms var(--motion-ease),
+    background-color 220ms var(--motion-ease);
+}
+.atlas-app :where(input:not([type="checkbox"]):not([type="radio"]):focus, textarea:focus, select:focus) {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.atlas-app :where(.atlas-composer, .atlas-code, .atlas-empty-state, .atlas-sidebar) {
+  backface-visibility: hidden;
+}
+.atlas-app .atlas-message-enter > :last-child {
+  animation: atlas-content-reveal 460ms var(--motion-ease) both;
+}
+.atlas-app .atlas-activity-step {
+  animation: atlas-chip-enter 300ms var(--motion-ease) both;
+}
+.atlas-app .atlas-activity-indicator {
+  animation: atlas-activity-pulse 1.6s ease-in-out infinite;
+}
+.atlas-app .atlas-mode-content {
+  animation: atlas-mode-swap 320ms var(--motion-ease) both;
+}
+.atlas-app :where(.atlas-card, [data-atlas-card]) {
+  transition:
+    transform 420ms var(--motion-spring),
+    box-shadow 420ms var(--motion-ease),
+    border-color 260ms var(--motion-ease),
+    background-color 260ms var(--motion-ease);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .atlas-app :where(.atlas-card, [data-atlas-card]):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 36px -24px rgb(0 0 0 / .24);
+  }
+  .atlas-app :where(button:not(:disabled), a, summary):active {
+    scale: .975;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atlas-app :where([role="menu"], [role="listbox"], [role="dialog"], [data-state="open"]),
+  .atlas-app :where(details[open] > :not(summary)),
+  .atlas-app .atlas-message-enter > :last-child,
+  .atlas-app .atlas-activity-step,
+  .atlas-app .atlas-mode-content {
+    animation: none !important;
+  }
+  .atlas-app :where(.atlas-card, [data-atlas-card]):hover {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}
