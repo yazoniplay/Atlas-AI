@@ -465,3 +465,19 @@ body {
     box-shadow: none !important;
   }
 }
+
+
+/* Mobile chat history actions must be discoverable without hover. */
+@media (max-width: 767px) {
+  .atlas-sidebar button[aria-label="Conversation actions"] {
+    display: grid !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    width: 40px;
+    height: 40px;
+    margin-right: 2px;
+    flex: 0 0 40px;
+    touch-action: manipulation;
+  }
+}
