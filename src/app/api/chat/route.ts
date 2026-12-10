@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
 import { z } from "zod";
-import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
+import type { ChatCompletionMessageParam, ChatCompletionTool } from "openai/resources/chat/completions";
 import { CODING_MODE_PROMPT, DEFAULT_SYSTEM_PROMPT, RESEARCH_MODE_PROMPT, buildModelIdentityPrompt } from "@/config/prompts";
 import { MODELS, isModelId } from "@/config/models";
 import { cheapestPlanFor, planAllowsModel } from "@/config/plans";
