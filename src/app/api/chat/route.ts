@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import OpenAI from "openai";
 import { z } from "zod";
 import type { ChatCompletionMessageParam } from "openai/resources/chat/completions";
-import { DEFAULT_SYSTEM_PROMPT, buildModelIdentityPrompt } from "@/config/prompts";
+import { CODING_MODE_PROMPT, DEFAULT_SYSTEM_PROMPT, buildModelIdentityPrompt } from "@/config/prompts";
 import { MODELS, isModelId } from "@/config/models";
 import { cheapestPlanFor, planAllowsModel } from "@/config/plans";
 import { getAccount } from "@/lib/auth";
@@ -15,6 +15,7 @@ export const maxDuration = 120;
 const requestSchema = z.object({
   conversationId: z.string().uuid().nullable().optional(),
   modelId: z.string(),
+  mode: z.enum(["general", "coding"]).default("general"),
   prompt: z.string().trim().min(1),
 });
 
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonError("Please send a model and a non-empty message.", 400);
 
-  const { modelId: rawModelId, prompt, conversationId } = parsed.data;
+  const { modelId: rawModelId, mode, prompt, conversationId } = parsed.data;
   if (!isModelId(rawModelId)) return jsonError("That model is not available.", 400);
   const modelId = rawModelId;
 
@@ -158,7 +159,7 @@ export async function POST(request: Request) {
   }
 
   const modelIdentityPrompt = buildModelIdentityPrompt(model);
-  const systemPrompt = DEFAULT_SYSTEM_PROMPT + "\n\n" + modelIdentityPrompt;
+  const systemPrompt = [DEFAULT_SYSTEM_PROMPT, modelIdentityPrompt, mode === "coding" ? CODING_MODE_PROMPT : ""].filter(Boolean).join("\n\n");
   const fittedContext = fitRecentHistory(
     priorMessages,
     systemPrompt,
