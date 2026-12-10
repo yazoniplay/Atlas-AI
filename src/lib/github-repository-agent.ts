@@ -35,7 +35,15 @@ function parsePublicRepository(input: string): { owner: string; repo: string } {
   } catch {
     throw new Error("Enter a valid public GitHub URL, such as https://github.com/owner/repository.");
   }
-  if (url.protocol !== "https:" || url.hostname.toLowerCase() !== "github.com") {
+  if (
+    url.protocol !== "https:" ||
+    url.hostname.toLowerCase() !== "github.com" ||
+    (url.port && url.port !== "443") ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  ) {
     throw new Error("For safety, Atlas currently supports public repositories hosted on github.com only.");
   }
   const parts = url.pathname.split("/").filter(Boolean);
@@ -164,20 +172,37 @@ export async function createPublicRepositoryAgent(input: string): Promise<Public
         const query = typeof args.query === "string" ? args.query.trim() : "";
         if (query.length < 2 || query.length > 120) return "Search query must be between 2 and 120 characters.";
         const pathMatches = files.filter((entry) => entry.path.toLowerCase().includes(query.toLowerCase())).slice(0, 30);
-        const candidates = files.filter((entry) => TEXT_FILE.test(entry.path)).slice(0, 24);
+        const candidates = files
+          .filter((entry) => TEXT_FILE.test(entry.path))
+          .sort((left, right) => {
+            const priority = (path: string) => {
+              const lower = path.toLowerCase();
+              if (lower.includes(query.toLowerCase())) return 0;
+              if (/(^|\\/)(src|app|lib|components|pages|tests?)(\\/|$)/.test(lower)) return 1;
+              if (/(^|\\/)(package\\.json|tsconfig\\.json|readme\\.md)$/.test(lower)) return 2;
+              return 3;
+            };
+            return priority(left.path) - priority(right.path) || left.path.localeCompare(right.path);
+          })
+          .slice(0, 40);
         const matches: string[] = pathMatches.map((entry) => "PATH: " + entry.path);
         let budget = MAX_TOOL_OUTPUT_CHARS;
         for (const entry of candidates) {
           if (budget <= 0) break;
-          const source = await readRawFile(entry.path);
-          const index = source.toLowerCase().indexOf(query.toLowerCase());
-          if (index < 0) continue;
-          const excerpt = source.slice(Math.max(0, index - 350), Math.min(source.length, index + query.length + 650));
-          const result = "FILE: " + entry.path + "\n" + excerpt;
-          matches.push(result);
-          budget -= result.length;
+          try {
+            const source = await readRawFile(entry.path);
+            const index = source.toLowerCase().indexOf(query.toLowerCase());
+            if (index < 0) continue;
+            const excerpt = source.slice(Math.max(0, index - 450), Math.min(source.length, index + query.length + 900));
+            const result = "FILE: " + entry.path + "\n" + excerpt;
+            matches.push(result);
+            budget -= result.length;
+          } catch {
+            // A single unavailable raw file should not abort the repository search.
+          }
         }
-        return matches.join("\n\n---\n\n").slice(0, MAX_TOOL_OUTPUT_CHARS) || "No matches found in the scanned files. Search is bounded to the first 24 text files; inspect likely paths manually if needed.";
+        return matches.join("\n\n---\n\n").slice(0, MAX_TOOL_OUTPUT_CHARS) ||
+          "No matches found in the 40 highest-priority text files scanned. Use list_repository_files to identify likely folders, then read_repository_file on specific paths.";
       }
 
       return "Unknown repository tool.";
