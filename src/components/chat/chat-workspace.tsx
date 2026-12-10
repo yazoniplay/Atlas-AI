@@ -22,7 +22,6 @@ import {
   Copy,
   Code2,
   Ellipsis,
-  Globe,
   LockKeyhole,
   LogOut,
   Menu,
@@ -168,7 +167,7 @@ export function ChatWorkspace({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [modelId, setModelId] = useState<ModelId>("zeus");
-  const [mode, setMode] = useState<"general" | "coding" | "research">("general");
+  const [mode, setMode] = useState<"general" | "coding">("general");
   const [repoUrl, setRepoUrl] = useState("");
   const [draft, setDraft] = useState("");
   const [usageTokens, setUsageTokens] = useState(initialUsageTokens);
@@ -788,9 +787,6 @@ export function ChatWorkspace({
                             setModelMenuOpen(false);
                             if (allowed) {
                               setModelId(id);
-                              if (!model.supportsResearch) {
-                                setMode((current) => current === "research" ? "general" : current);
-                              }
                             } else setUpgradeModel(id);
                           }}
                           className={cn(
@@ -860,18 +856,12 @@ export function ChatWorkspace({
                     </span>
                   </div>
                   <h1 key={mode} className="atlas-mode-content text-center text-[30px] font-semibold leading-tight tracking-[-.055em] text-fg sm:text-[40px]">
-                    {mode === "coding"
-                      ? "What are we building?"
-                      : mode === "research"
-                        ? "What should we investigate?"
-                        : "What can I help with?"}
+                    {mode === "coding" ? "What are we building?" : "What can I help with?"}
                   </h1>
                   <p key={mode + "-subtitle"} className="atlas-mode-content mt-2 text-center text-[13px] text-muted">
                     {mode === "coding"
-                      ? "Inspect a repository, solve a bug, or turn an idea into working code."
-                      : mode === "research"
-                        ? "Explore a topic with live web search, source comparisons and citations."
-                        : "Ask anything, explore an idea, or get something done."}
+                      ? "Inspect a repository, solve a bug, or turn an idea into working code. Atlas can check current documentation when needed."
+                      : "Ask anything, explore an idea, or get something done. Atlas can research live sources automatically when the answer needs it."}
                   </p>
                   <div className="mt-7 flex flex-wrap items-center justify-center gap-2">
                     {(mode === "coding"
@@ -880,17 +870,11 @@ export function ChatWorkspace({
                           ["Review code", "Review this code for bugs, security issues, and maintainability."],
                           ["Build a feature", "Help me plan and implement this feature in small, testable steps."],
                         ]
-                      : mode === "research"
-                        ? [
-                            ["Research a topic", "Research this topic using current, reputable sources and cite your findings."],
-                            ["Compare options", "Compare the leading options using current evidence and explain the trade-offs."],
-                            ["Find latest updates", "Find the latest developments on this subject and cite the sources."],
-                          ]
-                        : [
-                            ["Explain a concept", "Explain a difficult concept with a clear example."],
-                            ["Help me code", "Help me understand, debug and improve this code."],
-                            ["Plan a project", "Turn an idea into a practical plan with clear next steps."],
-                          ]).map(([label, prompt]) => (
+                      : [
+                          ["Explain a concept", "Explain a difficult concept with a clear example."],
+                          ["Help me code", "Help me understand, debug and improve this code."],
+                          ["Plan a project", "Turn an idea into a practical plan with clear next steps."],
+                        ]).map(([label, prompt]) => (
                       <button
                         key={label}
                         type="button"
@@ -1030,9 +1014,7 @@ export function ChatWorkspace({
                 onKeyDown={handleComposerKeyDown}
                 placeholder={mode === "coding"
                   ? "Ask Atlas to build, debug, or review code…"
-                  : mode === "research"
-                    ? "Ask Atlas to research a topic…"
-                    : "Message Atlas"}
+                  : "Message Atlas"}
                 aria-label="Message Atlas"
                 className="block max-h-[220px] min-h-[58px] w-full resize-none bg-transparent px-5 pb-2 pt-[18px] text-[14px] leading-6 text-fg outline-none placeholder:text-subtle"
               />
@@ -1056,24 +1038,6 @@ export function ChatWorkspace({
                   >
                     <Code2 className="size-3.5" />
                     Code
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMode((current) => current === "research" ? "general" : "research")}
-                    aria-pressed={mode === "research"}
-                    disabled={mode !== "research" && !selectedModel.supportsResearch}
-                    title={selectedModel.supportsResearch
-                      ? mode === "research" ? "Switch to general mode" : "Enable live web research"
-                      : "Web Research is available with Zeus and Poseidon"}
-                    className={cn(
-                      "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[10px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40",
-                      mode === "research"
-                        ? "border-accent/35 bg-accent/10 text-accent"
-                        : "border-line bg-surface/70 text-muted hover:border-line-strong hover:text-fg",
-                    )}
-                  >
-                    <Globe className="size-3.5" />
-                    Research
                   </button>
                   <span className="hidden text-[10px] text-subtle sm:inline">Shift + Enter for a new line</span>
                 </div>
