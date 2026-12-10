@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { ChatCompletionMessageParam, ChatCompletionTool } from "openai/resources/chat/completions";
 import { CODING_MODE_PROMPT, DEFAULT_SYSTEM_PROMPT, WEB_RESEARCH_PROMPT, buildModelIdentityPrompt } from "@/config/prompts";
 import { MODELS, isModelId } from "@/config/models";
+import { MODEL_ROUTES } from "@/config/model-routes";
 import { cheapestPlanFor, planAllowsModel } from "@/config/plans";
 import { getAccount } from "@/lib/auth";
 import { getGroqClient } from "@/lib/groq";
@@ -186,6 +187,7 @@ export async function POST(request: Request) {
   if (!account) return jsonError("Sign in to use Atlas AI.", 401);
 
   const model = MODELS[modelId];
+  const modelRoute = MODEL_ROUTES[modelId];
   if (!planAllowsModel(account.plan.id, modelId)) {
     const requiredPlan = cheapestPlanFor(modelId);
     return jsonError("This model is locked on your current plan.", 403, {
@@ -198,7 +200,7 @@ export async function POST(request: Request) {
   const webSearchExpected = shouldSearchWeb(prompt, mode);
   let modelGateway: ReturnType<typeof getModelGateway>;
   try {
-    modelGateway = getModelGateway(model);
+    modelGateway = getModelGateway(modelRoute);
   } catch {
     return jsonError(
       "Atlas's model providers are not configured. Set the preferred Gemini or NVIDIA server key, or keep GROQ_API_KEY configured as a fallback.",
@@ -317,7 +319,7 @@ export async function POST(request: Request) {
     : 0;
   // Providers accept low/medium/high. "Max" maps to the strongest common setting.
   const reasoningEffort = requestedReasoningEffort === "max" ? "high" : requestedReasoningEffort;
-  const responseTemperature = mode === "coding" ? 0.25 : model.temperature;
+  const responseTemperature = mode === "coding" ? 0.25 : modelRoute.temperature;
   const webSearchReserve = webSearchExpected ? 2_000 : 0;
   // Keep internal browser-search overhead on the shared server budget, not the user allowance.
   const researchProviderReserve = webSearchExpected ? 50_000 : 0;
@@ -325,7 +327,7 @@ export async function POST(request: Request) {
     prompt,
     mode,
     reasoningEffort: requestedReasoningEffort,
-    modelMaxOutputTokens: model.maxOutputTokens,
+    modelMaxOutputTokens: modelRoute.maxOutputTokens,
     availableContextTokens,
     webSearchReserve,
   });

@@ -1,7 +1,7 @@
 import "server-only";
 
 import OpenAI from "openai";
-import type { ModelConfig } from "@/config/models";
+import type { ModelRoute } from "@/config/model-routes";
 import { optionalEnv } from "@/lib/env";
 import { getGroqClient } from "@/lib/groq";
 import { resolveProviderConfig } from "@/lib/provider-routing.mjs";
@@ -24,7 +24,7 @@ function getCompatibleClient(provider: string, apiKey: string, baseURL: string):
 }
 
 /** Resolve one server-side model client without exposing provider details to the UI. */
-export function getModelGateway(model: ModelConfig) {
+export function getModelGateway(model: ModelRoute) {
   const config = resolveProviderConfig(model, process.env);
 
   if (config.provider === "groq") {
