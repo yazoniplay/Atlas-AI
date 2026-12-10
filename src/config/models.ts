@@ -40,7 +40,6 @@ export const MODELS: Record<ModelId, ModelConfig> = {
     reasoningEffort: "medium",
     maxOutputTokens: 8192,
     temperature: 0.7,
-    supportsResearch: false,
   },
   zeus: {
     id: "zeus",
@@ -61,7 +60,6 @@ export const MODELS: Record<ModelId, ModelConfig> = {
     reasoningEffort: "low",
     maxOutputTokens: 4096,
     temperature: 0.7,
-    supportsResearch: true,
   },
 };
 
