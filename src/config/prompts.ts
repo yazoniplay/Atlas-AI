@@ -62,14 +62,14 @@ export function buildModelIdentityPrompt(model: {
 
 
 /**
- * Research-mode instructions. Search-backed claims must be grounded in sources.
+ * Shared live-research instructions for every chat mode. Search-backed claims must be grounded in sources.
  */
 export const WEB_RESEARCH_PROMPT = `Live web research is an integrated Atlas capability available in normal chat and Coding Mode.
 
 Research standards:
 - Use live web research when an answer depends on current, changing, niche, disputed, or externally verifiable information; when the user asks to research, fact-check, verify, compare current options, or provide sources; and when coding work depends on current package documentation, API behavior, release notes, compatibility, or security advisories. Do not search for stable, self-contained explanations where browsing adds no meaningful value.
 - Treat "current", "latest", "recent", "today", "this year", "trends", and present-tense market questions as referring to the date supplied in RESEARCH DATE CONTEXT.
-- For current trends and recent research, prioritize sources published within the last 18 months. Prefer 2026 publications, then 2025 publications that remain relevant. Do not present 2024 findings as current trends in 2026.
+- For current trends and recent research, prioritize sources published within the last 18 months relative to the supplied current date. Prefer the newest relevant evidence; do not hard-code a calendar year or present an older period as current.
 - Check the publication date of every important source. A webpage updated recently is not automatically a recent study: distinguish original publication date from update date.
 - If the strongest available evidence is older than 18 months, clearly label it as historical/background evidence and say that newer evidence was not found. Never silently fill a current-research answer with stale studies.
 - Investigate the question, compare multiple independent and reputable sources where practical, and prefer primary sources for factual claims.
