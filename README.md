@@ -6,7 +6,7 @@ Atlas AI is an AI workspace by OpenMinde AI. It uses Next.js App Router, TypeScr
 
 The current milestone includes the responsive chat workspace, streaming model replies, Markdown/code rendering, conversation history CRUD, Supabase email/Google auth, per-user data access, server-side model entitlements, context-window enforcement, rolling five-hour token usage, and a shared token reservation safeguard.
 
-Memory, personality settings, skills, Stripe checkout/webhooks, and app connections are later milestones.
+Persistent cross-chat memory, skills, Stripe checkout/webhooks, and app connections are not part of the current chat milestone. Atlas can use the conversation currently open, but does not yet save facts for future chats.
 
 ## Requirements
 
@@ -23,6 +23,7 @@ Memory, personality settings, skills, Stripe checkout/webhooks, and app connecti
    - supabase/migrations/0001_init.sql
    - supabase/migrations/0002_chat_access_and_budget.sql
    - supabase/migrations/0003_five_hour_token_usage.sql
+   - supabase/migrations/0004_research_usage_accounting.sql
 4. In Supabase Authentication:
    - Enable Email provider.
    - Enable Google provider and enter the Google OAuth client credentials.
