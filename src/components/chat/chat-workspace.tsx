@@ -183,7 +183,7 @@ export function ChatWorkspace({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [modelId, setModelId] = useState<ModelId>("zeus");
   const [mode, setMode] = useState<"general" | "coding">("general");
-  const [reasoningEffort, setReasoningEffort] = useState<ReasoningEffort>("low");
+  const [reasoningEffort, setReasoningEffort] = useState<ReasoningEffort>("medium");
   const [reasoningPreferenceReady, setReasoningPreferenceReady] = useState(false);
   const [reasoningMenuOpen, setReasoningMenuOpen] = useState(false);
   const [repoUrl, setRepoUrl] = useState("");
@@ -210,7 +210,7 @@ export function ChatWorkspace({
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
       try {
-        const saved = window.localStorage.getItem("atlas-reasoning-effort");
+        const saved = window.localStorage.getItem("atlas-reasoning-effort-v2");
         if (saved && REASONING_OPTIONS.some((option) => option.id === saved)) {
           setReasoningEffort(saved as ReasoningEffort);
         }
@@ -227,7 +227,7 @@ export function ChatWorkspace({
   useEffect(() => {
     if (!reasoningPreferenceReady) return;
     try {
-      window.localStorage.setItem("atlas-reasoning-effort", reasoningEffort);
+      window.localStorage.setItem("atlas-reasoning-effort-v2", reasoningEffort);
     } catch {
       // The preference still works for this session without browser storage.
     }
