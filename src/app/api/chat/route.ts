@@ -7,6 +7,8 @@ import { MODELS, isModelId } from "@/config/models";
 import { cheapestPlanFor, planAllowsModel } from "@/config/plans";
 import { getAccount } from "@/lib/auth";
 import { getGroqClient } from "@/lib/groq";
+import { getModelGateway } from "@/lib/model-gateway";
+import { getProviderRequestOptions, getProviderStreamOptions } from "@/lib/provider-routing.mjs";
 import { createPublicRepositoryAgent } from "@/lib/github-repository-agent";
 import { shouldSearchWeb } from "@/lib/research-routing.mjs";
 import { getOutputTokenBudget } from "@/lib/response-budget.mjs";
@@ -193,13 +195,29 @@ export async function POST(request: Request) {
       requiredPlanName: requiredPlan.name,
     });
   }
-  let groq: OpenAI;
+  const webSearchExpected = shouldSearchWeb(prompt, mode);
+  let modelGateway: ReturnType<typeof getModelGateway>;
   try {
-    groq = getGroqClient();
+    modelGateway = getModelGateway(model);
   } catch {
-    return jsonError("Atlas is not configured to respond yet. Please try again later.", 503, {
-      code: "MODEL_NOT_CONFIGURED",
-    });
+    return jsonError(
+      "Atlas's model providers are not configured. Set the preferred Gemini or NVIDIA server key, or keep GROQ_API_KEY configured as a fallback.",
+      503,
+      { code: "MODEL_NOT_CONFIGURED" },
+    );
+  }
+
+  let groq: OpenAI | null = null;
+  if (webSearchExpected) {
+    try {
+      groq = getGroqClient();
+    } catch {
+      return jsonError(
+        "Live research is not configured. Add GROQ_API_KEY to enable Atlas's source-search service; normal model chat remains available.",
+        503,
+        { code: "RESEARCH_NOT_CONFIGURED" },
+      );
+    }
   }
 
   let supabase;
@@ -297,9 +315,7 @@ export async function POST(request: Request) {
   const repositoryToolReserve = repositoryAgent
     ? estimatedPromptTokens * 2 + 6_000
     : 0;
-  const webSearchExpected = shouldSearchWeb(prompt, mode);
-  // Groq's current Atlas models accept low/medium/high. "Max" uses the
-  // highest supported reasoning setting with a larger completion budget.
+  // Providers accept low/medium/high. "Max" maps to the strongest common setting.
   const reasoningEffort = requestedReasoningEffort === "max" ? "high" : requestedReasoningEffort;
   const responseTemperature = mode === "coding" ? 0.25 : model.temperature;
   const webSearchReserve = webSearchExpected ? 2_000 : 0;
@@ -434,6 +450,7 @@ export async function POST(request: Request) {
             label: "Searching the web",
             detail: "Atlas detected that this question needs current or externally verifiable information.",
           });
+          if (!groq) throw new Error("The live research provider is not configured.");
           const research = await searchWeb(groq, prompt);
           researchPromptTokens = research.promptTokens;
           researchCompletionTokens = research.completionTokens;
@@ -468,14 +485,16 @@ export async function POST(request: Request) {
           const maxToolRounds = 3;
 
           for (let round = 0; round < maxToolRounds; round += 1) {
-            const result = await groq.chat.completions.create({
-              model: model.groqModel,
+            const result = await modelGateway.client.chat.completions.create({
+              model: modelGateway.model,
               messages: agentMessages,
+              ...getProviderRequestOptions(modelGateway.provider, {
+                maxOutputTokens: 768,
+                temperature: 0,
+                reasoningEffort,
+              }),
               tools: repositoryAgent.tools,
               tool_choice: "auto",
-              max_completion_tokens: 768,
-              temperature: 0,
-              reasoning_effort: reasoningEffort,
             });
             repositoryPromptTokens += result.usage?.prompt_tokens ?? estimateTokens(JSON.stringify(agentMessages));
             repositoryCompletionTokens += result.usage?.completion_tokens ?? 0;
@@ -522,12 +541,14 @@ export async function POST(request: Request) {
           }
 
           if (!assistantText.trim()) {
-            const finalResult = await groq.chat.completions.create({
-              model: model.groqModel,
+            const finalResult = await modelGateway.client.chat.completions.create({
+              model: modelGateway.model,
               messages: agentMessages,
-              max_completion_tokens: outputTokenBudget,
-              temperature: responseTemperature,
-              reasoning_effort: reasoningEffort,
+              ...getProviderRequestOptions(modelGateway.provider, {
+                maxOutputTokens: outputTokenBudget,
+                temperature: responseTemperature,
+                reasoningEffort,
+              }),
             });
             repositoryPromptTokens += finalResult.usage?.prompt_tokens ?? estimateTokens(JSON.stringify(agentMessages));
             repositoryCompletionTokens += finalResult.usage?.completion_tokens ?? 0;
@@ -543,14 +564,16 @@ export async function POST(request: Request) {
             label: "Preparing response",
             detail: "Working through your request and composing an answer.",
           });
-          const stream = await groq.chat.completions.create({
-            model: model.groqModel,
+          const stream = await modelGateway.client.chat.completions.create({
+            model: modelGateway.model,
             messages,
-            max_completion_tokens: outputTokenBudget,
-            temperature: responseTemperature,
-            reasoning_effort: reasoningEffort,
+            ...getProviderRequestOptions(modelGateway.provider, {
+              maxOutputTokens: outputTokenBudget,
+              temperature: responseTemperature,
+              reasoningEffort,
+            }),
             stream: true,
-            stream_options: { include_usage: true },
+            ...getProviderStreamOptions(modelGateway.provider),
           });
           for await (const chunk of stream) {
             const content = chunk.choices[0]?.delta?.content;
@@ -613,7 +636,8 @@ export async function POST(request: Request) {
         if (caught instanceof OpenAI.APIError) {
           console.error("[atlas-chat] provider request failed", {
             modelId,
-            providerModel: model.groqModel,
+            provider: modelGateway.provider,
+            providerModel: modelGateway.model,
             mode,
             status: caught.status,
             code: caught.code,
@@ -624,7 +648,8 @@ export async function POST(request: Request) {
         } else {
           console.error("[atlas-chat] response generation failed", {
             modelId,
-            providerModel: model.groqModel,
+            provider: modelGateway.provider,
+            providerModel: modelGateway.model,
             mode,
             errorName: caught instanceof Error ? caught.name : "UnknownError",
             message: caught instanceof Error ? caught.message : String(caught),

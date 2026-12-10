@@ -115,3 +115,14 @@ test("caps output to the remaining context", () => {
     availableContextTokens: 40,
   }), 40);
 });
+
+
+test("allows a substantial Prime coding build to use the expanded output ceiling", () => {
+  assert.equal(getOutputTokenBudget({
+    prompt: "Build a complete browser racing game with menus, AI rivals, audio, multiple tracks, and split-screen play.",
+    mode: "coding",
+    reasoningEffort: "max",
+    modelMaxOutputTokens: 24_576,
+    availableContextTokens: 24_000,
+  }), 16_384);
+});

@@ -1,6 +1,6 @@
 const OUTPUT_CAPS = {
   general: { low: 2_048, medium: 3_072, high: 4_096, max: 6_144 },
-  coding: { low: 3_072, medium: 4_096, high: 6_144, max: 7_168 },
+  coding: { low: 4_096, medium: 6_144, high: 8_192, max: 12_288 },
 };
 
 const detailedIntent = /\b(?:in great detail|in detail|detailed|comprehensive|thorough|exhaustive|in[- ]depth|step[- ]by[- ]step|end[- ]to[- ]end|complete guide|full guide|full implementation|complete implementation|deep dive|cover (?:the )?whole|all aspects)\b/i;
@@ -25,7 +25,7 @@ export function getOutputTokenBudget({
     && typeof prompt === "string"
     && substantialBuildIntent.test(prompt)
     && !constrainedIntent.test(prompt);
-  const detailedCap = safeMode === "coding" ? 8_192 : 7_168;
+  const detailedCap = safeMode === "coding" ? 16_384 : 7_168;
   const desiredCap = wantsDetail || wantsSubstantialBuild ? Math.max(standardCap, detailedCap) : standardCap;
   const available = Math.max(0, Math.floor(availableContextTokens - webSearchReserve));
   const modelCap = Math.max(0, Math.floor(modelMaxOutputTokens));

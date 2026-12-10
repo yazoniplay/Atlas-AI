@@ -58,7 +58,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
   free: {
     id: "free",
     name: "Free",
-    summary: "Try Atlas with our free models.",
+    summary: "Start with two fast Atlas models.",
     monthlyPriceUsd: 0,
     stripePriceEnv: null,
     models: ["zeus", "poseidon"],
