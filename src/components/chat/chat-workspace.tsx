@@ -361,7 +361,7 @@ export function ChatWorkspace({
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversationId: activeId, modelId, mode, repoUrl: repoUrl.trim(), prompt }),
+        body: JSON.stringify({ conversationId: activeId, modelId, mode, repoUrl: mode === "coding" ? repoUrl.trim() : "", prompt }),
         signal: controller.signal,
       });
 
@@ -851,11 +851,17 @@ export function ChatWorkspace({
                       : "Ask anything, explore an idea, or get something done."}
                   </p>
                   <div className="mt-7 flex flex-wrap items-center justify-center gap-2">
-                    {[
-                      ["Explain a concept", "Explain a difficult concept with a clear example."],
-                      ["Help me code", "Help me understand, debug and improve this code."],
-                      ["Plan a project", "Turn an idea into a practical plan with clear next steps."],
-                    ].map(([label, prompt]) => (
+                    {(mode === "coding"
+                      ? [
+                          ["Debug an error", "Help me trace the root cause of this error and propose a safe fix."],
+                          ["Review code", "Review this code for bugs, security issues, and maintainability."],
+                          ["Build a feature", "Help me plan and implement this feature in small, testable steps."],
+                        ]
+                      : [
+                          ["Explain a concept", "Explain a difficult concept with a clear example."],
+                          ["Help me code", "Help me understand, debug and improve this code."],
+                          ["Plan a project", "Turn an idea into a practical plan with clear next steps."],
+                        ]).map(([label, prompt]) => (
                       <button
                         key={label}
                         type="button"
