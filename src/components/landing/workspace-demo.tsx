@@ -127,7 +127,7 @@ export function WorkspaceDemo() {
   const renderable = (visible.match(/```/g)?.length ?? 0) % 2 === 1 ? visible + "\n```" : visible;
 
   return (
-    <div ref={frameRef}>
+    <div ref={frameRef} className="atlas-motion-page">
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2.5">
         <p id="demo-models-label" className="text-[14px] text-muted">
           Same question, each model:
@@ -157,7 +157,7 @@ export function WorkspaceDemo() {
           })}
         </div>
       </div>
-    <div className="overflow-hidden rounded-[14px] border border-line-strong bg-bg shadow-frame">
+    <div className="atlas-demo-frame overflow-hidden rounded-[14px] border border-line-strong bg-bg shadow-frame">
       <div className="flex h-[540px] sm:h-[560px]">
         {/* Sidebar */}
         <aside className="hidden w-[232px] shrink-0 flex-col border-r border-line bg-surface md:flex" aria-hidden="true">
