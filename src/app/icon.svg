@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <title>Atlas AI</title>
+  <defs>
+    <linearGradient id="mark" x1="300" y1="180" x2="730" y2="820" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D7FFFF"/>
+      <stop offset=".48" stop-color="#79E3DF"/>
+      <stop offset="1" stop-color="#20AFAF"/>
+    </linearGradient>
+    <linearGradient id="base" x1="120" y1="80" x2="900" y2="960" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#142B43"/>
+      <stop offset="1" stop-color="#081522"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="232" fill="url(#base)"/>
+  <circle cx="512" cy="512" r="360" stroke="#B6E9E8" stroke-opacity=".09" stroke-width="3"/>
+  <circle cx="512" cy="512" r="286" stroke="#B6E9E8" stroke-opacity=".07" stroke-width="3"/>
+  <path d="M512 178 245 790h112l155-363 155 363h112L512 178Z" fill="url(#mark)"/>
+  <path d="M393 610h238l-43-98H436l-43 98Z" fill="#102B40"/>
+  <path d="m512 178 52 120-52 122-52-122 52-120Z" fill="#F0FFFF" fill-opacity=".26"/>
+  <path d="M744 250v96M696 298h96" stroke="#B8F4F0" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="744" cy="298" r="7" fill="#F0FFFF"/>
+</svg>
