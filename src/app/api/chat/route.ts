@@ -10,6 +10,7 @@ import { getGroqClient } from "@/lib/groq";
 import { createPublicRepositoryAgent } from "@/lib/github-repository-agent";
 import { shouldSearchWeb } from "@/lib/research-routing.mjs";
 import { getOutputTokenBudget } from "@/lib/response-budget.mjs";
+import { getProviderErrorMessage } from "@/lib/provider-errors.mjs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -157,26 +158,6 @@ async function recordResearchUsage(
   }
 }
 
-function getProviderErrorMessage(error: unknown): string {
-  if (error instanceof OpenAI.APIError) {
-    if (error.status === 401 || error.status === 403) {
-      return "Atlas's model provider rejected the server credentials. The Atlas team needs to check the Groq API key.";
-    }
-    if (error.status === 404) {
-      return "The selected AI model is currently unavailable. Try another model while Atlas is being fixed.";
-    }
-    if (error.status === 400) {
-      return "The selected model rejected this request. Try again or switch models.";
-    }
-    if (error.status === 429) {
-      return "The AI provider is rate-limiting requests right now. Please try again shortly.";
-    }
-    if (error.status >= 500) {
-      return "The AI provider is temporarily unavailable. Please try again shortly.";
-    }
-  }
-  return error instanceof Error && error.message ? error.message : "Atlas hit an internal error while generating this response. Please try again.";
-}
 
 export async function POST(request: Request) {
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
@@ -648,7 +629,11 @@ export async function POST(request: Request) {
             message: caught instanceof Error ? caught.message : String(caught),
           });
         }
-        const message = getProviderErrorMessage(caught);
+        const message = caught instanceof OpenAI.APIError
+          ? getProviderErrorMessage(caught.status, caught.message)
+          : caught instanceof Error && caught.message
+            ? caught.message
+            : "Atlas hit an internal error while generating this response. Please try again.";
         if (assistantText) {
           await admin.from("messages").insert({
             conversation_id: finalConversationId,
