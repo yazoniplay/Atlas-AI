@@ -70,7 +70,7 @@ async function releaseUserUsage(admin: ReturnType<typeof createAdminClient>, eve
 }
 
 function shouldSearchWeb(prompt: string, mode: "general" | "coding"): boolean {
-  const generalSignals = /\b(latest|current|currently|today|tonight|this week|this month|this year|recent|newest|updated|release notes|changelog|news|trend|forecast|market|stock|finance|economic|price|pricing|compare|comparison|sources?|citations?|research|investigate|look up|search the web|what happened|statistics|stud(?:y|ies)|paper|regulation|law|policy|election|weather|exchange rate|fact[- ]?check|verify|is this true|is this accurate|check this|is .{0,30} (?:real|legitimate|accurate|true)|20\\d{2})\b/i;
+  const generalSignals = /\b(latest|current|currently|today|tonight|this week|this month|this year|recent|newest|updated|release notes|changelog|news|trend|forecast|market|stock|finance|economic|price|pricing|compare|comparison|sources?|citations?|research|investigate|look up|search the web|what happened|statistics|stud(?:y|ies)|paper|regulation|law|policy|election|weather|exchange rate|fact[- ]?check|verify|is this true|is this accurate|check this|is .{0,30} (?:real|legitimate|accurate|true)|20\d{2})\b/i;
   const codingSignals = /\b(documentation|docs|api|version|package|dependency|library|framework|sdk|security advisory|cve|deprecated|deprecation|breaking change|migration|compatibility|release)\b/i;
   return generalSignals.test(prompt) || (mode === "coding" && codingSignals.test(prompt));
 }
