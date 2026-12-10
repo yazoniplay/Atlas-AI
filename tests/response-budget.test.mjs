@@ -38,7 +38,7 @@ test("allocates a larger ceiling to long coding implementations", () => {
     prompt: "Provide a complete implementation with a thorough test suite.",
     mode: "coding",
     reasoningEffort: "low",
-  }), 7_168);
+  }), 8_000);
 });
 
 
