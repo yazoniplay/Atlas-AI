@@ -193,7 +193,8 @@ export async function POST(request: Request) {
   priorMessages = fittedContext.messages;
   const estimatedPromptTokens = fittedContext.estimatedPromptTokens + repositoryContextReserve;
   const availableContextTokens = account.plan.limits.contextTokens - estimatedPromptTokens;
-  const outputTokenBudget = Math.min(model.maxOutputTokens, availableContextTokens);
+  const repositoryToolReserve = repositoryAgent ? 1_600 : 0;
+  const outputTokenBudget = Math.min(model.maxOutputTokens, availableContextTokens - repositoryToolReserve);
   if (outputTokenBudget < 64) {
     return jsonError(
       "This conversation is at its context capacity. Start a new conversation or shorten your message.",
@@ -201,7 +202,7 @@ export async function POST(request: Request) {
       { code: "CONTEXT_LIMIT", contextLimitTokens: account.plan.limits.contextTokens },
     );
   }
-  const reservedTokens = estimatedPromptTokens + outputTokenBudget;
+  const reservedTokens = estimatedPromptTokens + outputTokenBudget + repositoryToolReserve;
   const rawBudget = Number(process.env.GLOBAL_DAILY_TOKEN_BUDGET ?? "5000000");
   const dailyBudget = Number.isFinite(rawBudget) && rawBudget > 0 ? Math.floor(rawBudget) : 0;
   let reservationId: string | null = null;
@@ -320,7 +321,7 @@ export async function POST(request: Request) {
               messages: agentMessages,
               tools: repositoryAgent.tools,
               tool_choice: "auto",
-              max_completion_tokens: Math.min(700, outputTokenBudget),
+              max_completion_tokens: Math.min(384, outputTokenBudget),
               temperature: 0,
               reasoning_effort: model.reasoningEffort,
             });
