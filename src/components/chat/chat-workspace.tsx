@@ -208,16 +208,20 @@ export function ChatWorkspace({
   const shouldAutoScrollRef = useRef(true);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("atlas-reasoning-effort");
-      if (saved && REASONING_OPTIONS.some((option) => option.id === saved)) {
-        setReasoningEffort(saved as ReasoningEffort);
+    const frameId = window.requestAnimationFrame(() => {
+      try {
+        const saved = window.localStorage.getItem("atlas-reasoning-effort");
+        if (saved && REASONING_OPTIONS.some((option) => option.id === saved)) {
+          setReasoningEffort(saved as ReasoningEffort);
+        }
+      } catch {
+        // Keep the default if browser storage is unavailable.
+      } finally {
+        setReasoningPreferenceReady(true);
       }
-    } catch {
-      // Keep the default if browser storage is unavailable.
-    } finally {
-      setReasoningPreferenceReady(true);
-    }
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
   }, []);
 
   useEffect(() => {
