@@ -568,10 +568,12 @@ export function ChatWorkspace({
 
         <div className={cn("min-h-0 flex-1 overflow-y-auto pb-4 pt-1", sidebarCollapsed ? "px-2" : "px-2.5")}>
           {grouped.length === 0 ? (
-            <div className="mx-1 rounded-xl border border-dashed border-line px-3 py-5 text-center">
+            <div className={cn("mx-1 rounded-xl border border-dashed border-line text-center", sidebarCollapsed ? "px-1 py-3" : "px-3 py-5")}>
               <MessageSquare className="mx-auto size-4 text-subtle" />
-              <p className="mt-2 text-[11px] font-medium text-muted">{searchText ? "No matching chats" : "No conversations yet"}</p>
-              <p className="mt-1 text-[10px] leading-5 text-subtle">{searchText ? "Try a different search." : "Start a chat and it will appear here."}</p>
+              {!sidebarCollapsed && <>
+                <p className="mt-2 text-[11px] font-medium text-muted">{searchText ? "No matching chats" : "No conversations yet"}</p>
+                <p className="mt-1 text-[10px] leading-5 text-subtle">{searchText ? "Try a different search." : "Start a chat and it will appear here."}</p>
+              </>}
             </div>
           ) : (
             grouped.map((group) => (
@@ -721,7 +723,7 @@ export function ChatWorkspace({
             </button>
             <button
               type="button"
-              onClick={() => setSidebarOpen(true)}
+              onClick={() => { setSidebarCollapsed(false); setSidebarOpen(true); }}
               aria-label="Open chat history"
               className="grid size-9 shrink-0 place-items-center rounded-xl text-muted transition hover:bg-hover hover:text-fg md:hidden"
             >
