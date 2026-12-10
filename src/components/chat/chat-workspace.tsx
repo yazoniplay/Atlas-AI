@@ -843,10 +843,12 @@ export function ChatWorkspace({
                     </span>
                   </div>
                   <h1 className="text-center text-[30px] font-semibold leading-tight tracking-[-.055em] text-fg sm:text-[40px]">
-                    What can I help with?
+                    {mode === "coding" ? "What are we building?" : "What can I help with?"}
                   </h1>
                   <p className="mt-2 text-center text-[13px] text-muted">
-                    Ask anything, explore an idea, or get something done.
+                    {mode === "coding"
+                      ? "Inspect a repository, solve a bug, or turn an idea into working code."
+                      : "Ask anything, explore an idea, or get something done."}
                   </p>
                   <div className="mt-7 flex flex-wrap items-center justify-center gap-2">
                     {[
