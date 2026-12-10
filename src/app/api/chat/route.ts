@@ -17,6 +17,7 @@ const requestSchema = z.object({
   conversationId: z.string().uuid().nullable().optional(),
   modelId: z.string(),
   mode: z.enum(["general", "coding"]).default("general"),
+  reasoningEffort: z.enum(["low", "medium", "high", "max"]).default("low"),
   repoUrl: z.string().trim().max(500).optional().default(""),
   prompt: z.string().trim().min(1),
 });
@@ -62,18 +63,6 @@ function fitRecentHistory(
   return { messages: selected, estimatedPromptTokens: basePromptTokens + historyTokens };
 }
 
-function resolveReasoningEffort(
-  prompt: string,
-  mode: "general" | "coding",
-  model: (typeof MODELS)[keyof typeof MODELS],
-): "low" | "medium" | "high" {
-  const complexRequest = /\b(debug|diagnos|architect|implement|refactor|optimi[sz]e|audit|review|prove|derive|design|compare|evaluate|root cause|multi[- ]step|deep dive|comprehensive|step[- ]by[- ]step)\b/i.test(prompt);
-  const substantialRequest = prompt.length > 900;
-  if (!complexRequest && !substantialRequest) return "low";
-  if (model.reasoningEffort === "low") return "low";
-  if (mode === "coding" && (complexRequest || substantialRequest)) return model.reasoningEffort;
-  return model.reasoningEffort === "high" ? "medium" : model.reasoningEffort;
-}
 function jsonError(message: string, status: number, extra: Record<string, unknown> = {}) {
   return NextResponse.json({ error: message, ...extra }, { status });
 }
@@ -182,7 +171,7 @@ export async function POST(request: Request) {
   const parsed = requestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return jsonError("Please send a model and a non-empty message.", 400);
 
-  const { modelId: rawModelId, mode, repoUrl, prompt, conversationId } = parsed.data;
+  const { modelId: rawModelId, mode, reasoningEffort: requestedReasoningEffort, repoUrl, prompt, conversationId } = parsed.data;
   if (!isModelId(rawModelId)) return jsonError("That model is not available.", 400);
   const modelId = rawModelId;
 
@@ -317,9 +306,17 @@ export async function POST(request: Request) {
     ? estimatedPromptTokens * 2 + 4_000
     : 0;
   const webSearchExpected = shouldSearchWeb(prompt, mode);
-  const reasoningEffort = resolveReasoningEffort(prompt, mode, model);
+  // Groq's current Atlas models accept low/medium/high. "Max" uses the
+  // highest supported reasoning setting with a larger completion budget.
+  const reasoningEffort = requestedReasoningEffort === "max" ? "high" : requestedReasoningEffort;
   const webSearchReserve = webSearchExpected ? 2_000 : 0;
-  const outputCeiling = mode === "coding" ? 4_096 : webSearchExpected ? 3_072 : 1_536;
+  const effortOutputCeilings = {
+    low: mode === "coding" ? 2_048 : 1_536,
+    medium: mode === "coding" ? 3_072 : 2_048,
+    high: mode === "coding" ? 4_096 : 3_072,
+    max: mode === "coding" ? 6_144 : 4_096,
+  } as const;
+  const outputCeiling = effortOutputCeilings[requestedReasoningEffort];
   const outputTokenBudget = Math.min(model.maxOutputTokens, outputCeiling, availableContextTokens - webSearchReserve);
   if (outputTokenBudget < 64) {
     return jsonError(
