@@ -179,7 +179,7 @@ export async function createPublicRepositoryAgent(input: string): Promise<Public
               const lower = path.toLowerCase();
               if (lower.includes(query.toLowerCase())) return 0;
               if (/(^|\\/)(src|app|lib|components|pages|tests?)(\\/|$)/.test(lower)) return 1;
-              if (/(^|\\/)(package\\.json|tsconfig\\.json|readme\\.md)$/.test(lower)) return 2;
+              if (/(^|\\/)(package\.json|tsconfig\.json|readme\.md)$/.test(lower)) return 2;
               return 3;
             };
             return priority(left.path) - priority(right.path) || left.path.localeCompare(right.path);
