@@ -11,7 +11,7 @@ const NAV = [
 /** Header for the marketing pages (landing, pricing). */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md supports-[backdrop-filter]:bg-bg/70">
+    <header className="atlas-glass-header sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md supports-[backdrop-filter]:bg-bg/70">
       <div className="mx-auto flex h-14 max-w-[1120px] items-center gap-6 px-5 sm:px-8">
         <Wordmark />
         <nav aria-label="Main" className="hidden items-center gap-1 sm:flex">
