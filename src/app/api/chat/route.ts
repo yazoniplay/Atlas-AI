@@ -350,7 +350,7 @@ export async function POST(request: Request) {
             model: model.groqModel,
             messages,
             tools: researchTools,
-            tool_choice: "required",
+            tool_choice: "auto",
             max_completion_tokens: outputTokenBudget,
             temperature: model.temperature,
             reasoning_effort: "low",
