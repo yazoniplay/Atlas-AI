@@ -2,21 +2,29 @@ import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { cn } from "@/lib/utils";
 
-/**
- * Atlas mark: a peak whose crossbar is the one cobalt stroke. Drawn on a
- * 24px grid with a 1.75px stroke so it stays crisp from 16px to 32px.
- */
+/** Shared Atlas symbol used across the marketing site and chat workspace. */
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={cn("size-6", className)}>
+    <svg
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+      className={cn("size-6", className)}
+    >
       <path
-        d="M4 20 11.55 4.4a.5.5 0 0 1 .9 0L20 20"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M16 3.5 3.5 29h5.7L16 14.2 22.8 29h5.7L16 3.5Z"
+        fill="currentColor"
       />
-      <path d="M7.4 13.5h9.2" stroke="var(--accent)" strokeWidth="1.75" strokeLinecap="round" />
+      <path
+        d="M10.4 21.1h11.2l-2.1-4.4h-7l-2.1 4.4Z"
+        fill="var(--bg, #fff)"
+      />
+      <path
+        d="M25.8 3.2v5.2M23.2 5.8h5.2"
+        stroke="var(--accent)"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
