@@ -507,15 +507,6 @@ export function ChatWorkspace({
           {sidebarCollapsed ? <LogoMark className="size-7 text-accent" /> : <Wordmark />}
           <button
             type="button"
-            onClick={() => setSidebarCollapsed((value) => !value)}
-            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className={cn("hidden size-8 place-items-center rounded-lg text-muted transition hover:bg-hover hover:text-fg md:grid", sidebarCollapsed && "absolute right-[-13px] top-5 z-20 rounded-full border border-line bg-raised shadow-sm")}
-          >
-            {sidebarCollapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
-          </button>
-          <button
-            type="button"
             onClick={() => setSidebarOpen(false)}
             className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-hover hover:text-fg md:hidden"
             aria-label="Close navigation"
@@ -560,7 +551,7 @@ export function ChatWorkspace({
               placeholder="Search chats"
               aria-label="Search conversations"
               className="min-w-0 flex-1 bg-transparent text-[12px] text-fg outline-none placeholder:text-subtle"
-            />
+            />}
             {searchText && !sidebarCollapsed && (
               <button
                 type="button"
