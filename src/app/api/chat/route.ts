@@ -67,7 +67,7 @@ function resolveReasoningEffort(
   mode: "general" | "coding",
   model: (typeof MODELS)[keyof typeof MODELS],
 ): "low" | "medium" | "high" {
-  const complexRequest = /\\b(debug|diagnos|architect|implement|refactor|optimi[sz]e|audit|review|prove|derive|design|compare|evaluate|root cause|multi[- ]step|deep dive|comprehensive|step[- ]by[- ]step)\\b/i.test(prompt);
+  const complexRequest = /\b(debug|diagnos|architect|implement|refactor|optimi[sz]e|audit|review|prove|derive|design|compare|evaluate|root cause|multi[- ]step|deep dive|comprehensive|step[- ]by[- ]step)\b/i.test(prompt);
   const substantialRequest = prompt.length > 900;
   if (!complexRequest && !substantialRequest) return "low";
   if (model.reasoningEffort === "low") return "low";
