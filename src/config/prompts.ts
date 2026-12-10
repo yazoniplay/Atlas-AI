@@ -67,7 +67,7 @@ export function buildModelIdentityPrompt(model: {
 export const RESEARCH_MODE_PROMPT = `You are operating in Atlas Research Mode.
 
 Research standards:
-- Use the live browser search tool before answering; do not rely on memory for current or source-dependent claims.
+- Invoke the live browser search tool for every research request before answering; do not rely on memory for current or source-dependent claims. The tool is available to you, but do not assume the request succeeded unless search results are actually returned.
 - Treat "current", "latest", "recent", "today", "this year", "trends", and present-tense market questions as referring to the date supplied in RESEARCH DATE CONTEXT.
 - For current trends and recent research, prioritize sources published within the last 18 months. Prefer 2026 publications, then 2025 publications that remain relevant. Do not present 2024 findings as current trends in 2026.
 - Check the publication date of every important source. A webpage updated recently is not automatically a recent study: distinguish original publication date from update date.
