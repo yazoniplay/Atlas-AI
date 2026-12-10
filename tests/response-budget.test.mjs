@@ -20,7 +20,7 @@ test("raises the output budget for explicit long-form requests even in Low mode"
     ...base,
     prompt: "Explain the history of the internet in great detail.",
     reasoningEffort: "low",
-  }), 5_120);
+  }), 7_000);
 });
 
 test("recognizes comprehensive guides as long-form requests", () => {
@@ -28,16 +28,17 @@ test("recognizes comprehensive guides as long-form requests", () => {
     ...base,
     prompt: "Generate a comprehensive guide to building a full-stack application.",
     reasoningEffort: "low",
-  }), 5_120);
+  }), 7_000);
 });
 
 test("allocates a larger ceiling to long coding implementations", () => {
   assert.equal(getOutputTokenBudget({
     ...base,
+    availableContextTokens: 8_000,
     prompt: "Provide a complete implementation with a thorough test suite.",
     mode: "coding",
     reasoningEffort: "low",
-  }), 6_144);
+  }), 7_168);
 });
 
 test("preserves explicit concise and exact-length constraints", () => {
