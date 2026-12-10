@@ -63,9 +63,9 @@ export default function HomePage() {
   return (
     <>
       <SiteHeader />
-      <main>
+      <main className="atlas-motion-page">
         {/* Hero: copy, then the product itself */}
-        <section className="mx-auto max-w-[1120px] px-5 pb-20 pt-14 sm:px-8 sm:pb-28 sm:pt-20">
+        <section className="mx-auto max-w-[1120px] px-5 pb-20 pt-14 sm:px-8 sm:pb-28 sm:pt-20 atlas-stagger">
           <div className="max-w-[640px]">
             <h1 className="text-[40px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[58px]">
               Four models.
@@ -93,7 +93,7 @@ export default function HomePage() {
         </section>
 
         {/* Model lineup */}
-        <section id="models" className="scroll-mt-14 border-t border-line">
+        <section id="models" className="scroll-mt-14 border-t border-line atlas-motion-page">
           <div className="mx-auto max-w-[1120px] px-5 py-20 sm:px-8 sm:py-24">
             <div>
               <h2 className="text-[30px] font-semibold leading-[1.15] tracking-[-0.025em] sm:text-[36px]">
@@ -145,12 +145,12 @@ export default function HomePage() {
         </section>
 
         {/* Workspace */}
-        <section className="border-t border-line bg-surface">
+        <section className="border-t border-line bg-surface atlas-motion-page">
           <div className="mx-auto max-w-[1120px] px-5 py-20 sm:px-8 sm:py-24">
             <h2 className="max-w-[560px] text-[30px] font-semibold leading-[1.15] tracking-[-0.025em] sm:text-[36px]">
               Built for long working sessions.
             </h2>
-            <dl className="mt-12 grid gap-x-16 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            <dl className="mt-12 grid gap-x-16 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 atlas-stagger">
               {FEATURES.map((feature) => (
                 <div key={feature.title} className="border-t border-line-strong pt-5">
                   <dt className="text-[16px] font-semibold tracking-[-0.01em]">{feature.title}</dt>
@@ -162,7 +162,7 @@ export default function HomePage() {
         </section>
 
         {/* Plans */}
-        <section className="border-t border-line">
+        <section className="border-t border-line atlas-motion-page">
           <div className="mx-auto max-w-[1120px] px-5 py-20 sm:px-8 sm:py-24">
             <div className="flex flex-wrap items-end justify-between gap-6">
               <div>
@@ -230,7 +230,7 @@ export default function HomePage() {
         </section>
 
         {/* Closing */}
-        <section className="border-t border-line">
+        <section className="border-t border-line atlas-motion-page">
           <div className="mx-auto flex max-w-[1120px] flex-col items-start gap-6 px-5 py-20 sm:flex-row sm:items-center sm:justify-between sm:px-8">
             <h2 className="text-[26px] font-semibold tracking-[-0.025em] sm:text-[30px]">
               Bring Atlas your next question.
