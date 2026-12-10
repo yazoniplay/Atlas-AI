@@ -58,6 +58,19 @@ type ChatMessage = {
   created_at?: string;
 };
 
+type ReasoningEffort = "low" | "medium" | "high" | "max";
+
+const REASONING_OPTIONS: {
+  id: ReasoningEffort;
+  label: string;
+  description: string;
+}[] = [
+  { id: "low", label: "Low", description: "Fast responses with lower token usage." },
+  { id: "medium", label: "Medium", description: "Balanced effort for everyday work." },
+  { id: "high", label: "High", description: "Deeper reasoning for harder tasks." },
+  { id: "max", label: "Max", description: "Highest effort with a larger generation budget." },
+];
+
 type Props = {
   userEmail: string | null;
   plan: PlanConfig;
@@ -168,6 +181,9 @@ export function ChatWorkspace({
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [modelId, setModelId] = useState<ModelId>("zeus");
   const [mode, setMode] = useState<"general" | "coding">("general");
+  const [reasoningEffort, setReasoningEffort] = useState<ReasoningEffort>("low");
+  const [reasoningPreferenceReady, setReasoningPreferenceReady] = useState(false);
+  const [reasoningMenuOpen, setReasoningMenuOpen] = useState(false);
   const [repoUrl, setRepoUrl] = useState("");
   const [draft, setDraft] = useState("");
   const [usageTokens, setUsageTokens] = useState(initialUsageTokens);
@@ -188,6 +204,28 @@ export function ChatWorkspace({
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const shouldAutoScrollRef = useRef(true);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("atlas-reasoning-effort");
+      if (saved && REASONING_OPTIONS.some((option) => option.id === saved)) {
+        setReasoningEffort(saved as ReasoningEffort);
+      }
+    } catch {
+      // Keep the default if browser storage is unavailable.
+    } finally {
+      setReasoningPreferenceReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!reasoningPreferenceReady) return;
+    try {
+      window.localStorage.setItem("atlas-reasoning-effort", reasoningEffort);
+    } catch {
+      // The preference still works for this session without browser storage.
+    }
+  }, [reasoningEffort, reasoningPreferenceReady]);
 
   const selectedModel = MODELS[modelId];
   const usagePercent = Math.min(100, (usageTokens / Math.max(1, plan.limits.fiveHourTokens)) * 100);
@@ -362,7 +400,7 @@ export function ChatWorkspace({
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversationId: activeId, modelId, mode, repoUrl: mode === "coding" ? repoUrl.trim() : "", prompt }),
+        body: JSON.stringify({ conversationId: activeId, modelId, mode, reasoningEffort, repoUrl: mode === "coding" ? repoUrl.trim() : "", prompt }),
         signal: controller.signal,
       });
 
@@ -1024,6 +1062,68 @@ export function ChatWorkspace({
                     <Sparkles className="size-3 text-accent" />
                     {selectedModel.name}
                   </span>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setReasoningMenuOpen((open) => !open)}
+                      disabled={streaming}
+                      aria-expanded={reasoningMenuOpen}
+                      aria-haspopup="menu"
+                      title={"Reasoning effort: " + reasoningEffort}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface/70 px-2.5 text-[10px] font-medium text-muted transition hover:border-line-strong hover:text-fg disabled:opacity-50"
+                    >
+                      <Sparkles className="size-3.5 text-accent" />
+                      <span className="hidden sm:inline">Reasoning</span>
+                      <span className="font-semibold capitalize text-fg">{reasoningEffort}</span>
+                      <ChevronDown className="size-3 text-subtle" />
+                    </button>
+                    {reasoningMenuOpen && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label="Close reasoning menu"
+                          className="fixed inset-0 z-30 cursor-default"
+                          onClick={() => setReasoningMenuOpen(false)}
+                        />
+                        <div role="menu" aria-label="Choose reasoning effort" className="absolute bottom-[calc(100%+10px)] left-0 z-40 w-[min(290px,calc(100vw-28px))] rounded-2xl border border-line-strong bg-raised p-2 shadow-menu animate-pop">
+                          <div className="px-3 pb-2 pt-2">
+                            <p className="text-[12px] font-semibold text-fg">Reasoning effort</p>
+                            <p className="mt-0.5 text-[10px] leading-4 text-subtle">Choose how much effort Atlas spends on this request.</p>
+                          </div>
+                          {REASONING_OPTIONS.map((option) => (
+                            <button
+                              key={option.id}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={reasoningEffort === option.id}
+                              onClick={() => {
+                                setReasoningEffort(option.id);
+                                setReasoningMenuOpen(false);
+                              }}
+                              className={cn(
+                                "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition",
+                                reasoningEffort === option.id ? "bg-accent-soft" : "hover:bg-hover",
+                              )}
+                            >
+                              <span className={cn(
+                                "grid size-7 shrink-0 place-items-center rounded-lg",
+                                reasoningEffort === option.id ? "bg-accent text-accent-fg" : "bg-surface text-muted",
+                              )}>
+                                {reasoningEffort === option.id ? <Check className="size-3.5" /> : <Sparkles className="size-3.5" />}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-[11px] font-semibold text-fg">{option.label}</span>
+                                <span className="mt-0.5 block text-[10px] leading-4 text-muted">{option.description}</span>
+                              </span>
+                            </button>
+                          ))}
+                          <p className="border-t border-line px-3 pb-1 pt-2 text-[9px] leading-4 text-subtle">
+                            Max uses the highest reasoning level supported by the selected model and allows a larger generation budget.
+                          </p>
+                        </div>
+                      </>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => setMode((current) => current === "coding" ? "general" : "coding")}
