@@ -18,7 +18,6 @@ export interface ModelConfig {
   reasoningEffort: ReasoningEffort;
   maxOutputTokens: number;
   temperature: number;
-  supportsResearch: boolean;
 }
 
 export const MODELS: Record<ModelId, ModelConfig> = {
@@ -31,7 +30,6 @@ export const MODELS: Record<ModelId, ModelConfig> = {
     reasoningEffort: "high",
     maxOutputTokens: 8192,
     temperature: 1,
-    supportsResearch: false,
   },
   titan: {
     id: "titan",
@@ -53,7 +51,6 @@ export const MODELS: Record<ModelId, ModelConfig> = {
     reasoningEffort: "high",
     maxOutputTokens: 8192,
     temperature: 0.7,
-    supportsResearch: true,
   },
   poseidon: {
     id: "poseidon",
