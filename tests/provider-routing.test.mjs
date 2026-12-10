@@ -46,7 +46,7 @@ test("supports a model ID override without changing application code", () => {
 test("uses NVIDIA for Prime when the NVIDIA key is configured", () => {
   const result = resolveProviderConfig(prime, { NVIDIA_API_KEY: "test-key" });
   assert.equal(result.provider, "nvidia");
-  assert.equal(result.model, "deepseek-ai/deepseek-v4-pro");
+  assert.equal(result.model, "z-ai/glm-5.3");
   assert.equal(result.apiKeyEnv, "NVIDIA_API_KEY");
   assert.equal(result.fallbackUsed, false);
 });
