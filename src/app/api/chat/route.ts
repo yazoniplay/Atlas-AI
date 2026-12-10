@@ -9,6 +9,7 @@ import { getAccount } from "@/lib/auth";
 import { getGroqClient } from "@/lib/groq";
 import { createPublicRepositoryAgent } from "@/lib/github-repository-agent";
 import { shouldSearchWeb } from "@/lib/research-routing.mjs";
+import { getOutputTokenBudget } from "@/lib/response-budget.mjs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,7 +19,7 @@ const requestSchema = z.object({
   conversationId: z.string().uuid().nullable().optional(),
   modelId: z.string(),
   mode: z.enum(["general", "coding"]).default("general"),
-  reasoningEffort: z.enum(["low", "medium", "high", "max"]).default("low"),
+  reasoningEffort: z.enum(["low", "medium", "high", "max"]).default("medium"),
   repoUrl: z.string().trim().max(500).optional().default(""),
   prompt: z.string().trim().min(1),
 });
@@ -313,7 +314,7 @@ export async function POST(request: Request) {
   // Reserve room for two bounded inspection turns (including tool results and
   // repeated prompt context) so repository work cannot silently overrun quota.
   const repositoryToolReserve = repositoryAgent
-    ? estimatedPromptTokens * 2 + 4_000
+    ? estimatedPromptTokens * 2 + 6_000
     : 0;
   const webSearchExpected = shouldSearchWeb(prompt, mode);
   // Groq's current Atlas models accept low/medium/high. "Max" uses the
@@ -322,14 +323,14 @@ export async function POST(request: Request) {
   const webSearchReserve = webSearchExpected ? 2_000 : 0;
   // Keep internal browser-search overhead on the shared server budget, not the user allowance.
   const researchProviderReserve = webSearchExpected ? 50_000 : 0;
-  const effortOutputCeilings = {
-    low: mode === "coding" ? 2_048 : 1_536,
-    medium: mode === "coding" ? 3_072 : 2_048,
-    high: mode === "coding" ? 4_096 : 3_072,
-    max: mode === "coding" ? 6_144 : 4_096,
-  } as const;
-  const outputCeiling = effortOutputCeilings[requestedReasoningEffort];
-  const outputTokenBudget = Math.min(model.maxOutputTokens, outputCeiling, availableContextTokens - webSearchReserve);
+  const outputTokenBudget = getOutputTokenBudget({
+    prompt,
+    mode,
+    reasoningEffort: requestedReasoningEffort,
+    modelMaxOutputTokens: model.maxOutputTokens,
+    availableContextTokens,
+    webSearchReserve,
+  });
   if (outputTokenBudget < 64) {
     return jsonError(
       "This conversation is at its context capacity. Start a new conversation or shorten your message.",
@@ -431,6 +432,7 @@ export async function POST(request: Request) {
       let researchCompletionTokens = 0;
       let generationPromptTokens = 0;
       let generationCompletionTokens = 0;
+      let generationFinishReason: string | null = null;
       let repositoryPromptTokens = 0;
       let repositoryCompletionTokens = 0;
       const send = (event: string, payload: Record<string, unknown>) => {
@@ -480,8 +482,8 @@ export async function POST(request: Request) {
           const agentMessages: ChatCompletionMessageParam[] = [...messages];
           let toolCallsUsed = 0;
           let reachedToolLimit = false;
-          const maxToolCalls = 2;
-          const maxToolRounds = 2;
+          const maxToolCalls = 4;
+          const maxToolRounds = 3;
 
           for (let round = 0; round < maxToolRounds; round += 1) {
             const result = await groq.chat.completions.create({
@@ -529,7 +531,7 @@ export async function POST(request: Request) {
               agentMessages.push({
                 role: "tool",
                 tool_call_id: call.id,
-                content: toolResult.slice(0, 4_500),
+                content: toolResult.slice(0, 3_500),
               });
               toolCallsUsed += 1;
             }
@@ -574,10 +576,18 @@ export async function POST(request: Request) {
               assistantText += content;
               send("delta", { text: content });
             }
+            if (chunk.choices[0]?.finish_reason) {
+              generationFinishReason = chunk.choices[0].finish_reason;
+            }
             if (chunk.usage) {
               generationPromptTokens = chunk.usage.prompt_tokens ?? generationPromptTokens;
               generationCompletionTokens = chunk.usage.completion_tokens ?? generationCompletionTokens;
             }
+          }
+          if (generationFinishReason === "length") {
+            const notice = "\n\n> **Response limit reached:** this answer may be incomplete. Ask Atlas to continue from the last completed point.";
+            assistantText += notice;
+            send("delta", { text: notice });
           }
           promptTokens = generationPromptTokens || estimateTokens(JSON.stringify(messages));
           completionTokens = generationCompletionTokens || estimateTokens(assistantText);
