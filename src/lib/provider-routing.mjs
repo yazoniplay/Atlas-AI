@@ -53,7 +53,7 @@ export function resolveProviderConfig(model, env = process.env) {
   }
 
   throw new Error(
-    "Set " + preferred.apiKeyEnv + " or GROQ_API_KEY to enable the " + model.name + " model.",
+    "Set " + preferred.apiKeyEnv + " or GROQ_API_KEY to enable this Atlas model.",
   );
 }
 

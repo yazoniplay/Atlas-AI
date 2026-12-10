@@ -22,7 +22,7 @@ export interface ModelRoute {
 export const MODEL_ROUTES: Record<ModelId, ModelRoute> = {
   prime: {
     provider: "nvidia",
-    providerModel: "deepseek-ai/deepseek-v4-pro",
+    providerModel: "z-ai/glm-5.3",
     providerModelEnv: "NVIDIA_PRIME_MODEL",
     groqModel: "qwen/qwen3.8-27b",
     reasoningEffort: "high",
@@ -31,7 +31,7 @@ export const MODEL_ROUTES: Record<ModelId, ModelRoute> = {
   },
   titan: {
     provider: "nvidia",
-    providerModel: "z-ai/glm-5.3",
+    providerModel: "z-ai/glm-5.3-flash",
     providerModelEnv: "NVIDIA_TITAN_MODEL",
     groqModel: "qwen/qwen3.8-27b",
     reasoningEffort: "medium",
