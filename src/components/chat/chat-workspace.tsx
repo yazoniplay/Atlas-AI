@@ -22,6 +22,7 @@ import {
   Copy,
   Code2,
   Ellipsis,
+  Globe,
   LockKeyhole,
   LogOut,
   Menu,
@@ -53,6 +54,7 @@ type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  activity?: string[];
   model_id?: string | null;
   created_at?: string;
 };
@@ -166,7 +168,7 @@ export function ChatWorkspace({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [modelId, setModelId] = useState<ModelId>("zeus");
-  const [mode, setMode] = useState<"general" | "coding">("general");
+  const [mode, setMode] = useState<"general" | "coding" | "research">("general");
   const [repoUrl, setRepoUrl] = useState("");
   const [draft, setDraft] = useState("");
   const [usageTokens, setUsageTokens] = useState(initialUsageTokens);
@@ -350,7 +352,7 @@ export function ChatWorkspace({
     setMessages((items) => [
       ...items,
       userMessage,
-      { id: assistantId, role: "assistant", content: "" },
+      { id: assistantId, role: "assistant", content: "", activity: [] },
     ]);
 
     let streamedConversationId = activeId;
@@ -414,6 +416,17 @@ export function ChatWorkspace({
                 item,
                 ...items.filter((existing) => existing.id !== nextId),
               ]);
+            } else if (eventName === "activity") {
+              const label = String(payload.label || "Working");
+              const detail = typeof payload.detail === "string" ? payload.detail : "";
+              const activityLine = detail ? label + " — " + detail : label;
+              setMessages((items) =>
+                items.map((message) =>
+                  message.id === assistantId
+                    ? { ...message, activity: [...(message.activity ?? []), activityLine] }
+                    : message,
+                ),
+              );
             } else if (eventName === "delta") {
               const delta = String(payload.text || "");
               if (delta) {
@@ -773,8 +786,12 @@ export function ChatWorkspace({
                           role="menuitem"
                           onClick={() => {
                             setModelMenuOpen(false);
-                            if (allowed) setModelId(id);
-                            else setUpgradeModel(id);
+                            if (allowed) {
+                              setModelId(id);
+                              if (!model.supportsResearch) {
+                                setMode((current) => current === "research" ? "general" : current);
+                              }
+                            } else setUpgradeModel(id);
                           }}
                           className={cn(
                             "flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition",
@@ -843,12 +860,18 @@ export function ChatWorkspace({
                     </span>
                   </div>
                   <h1 className="text-center text-[30px] font-semibold leading-tight tracking-[-.055em] text-fg sm:text-[40px]">
-                    {mode === "coding" ? "What are we building?" : "What can I help with?"}
+                    {mode === "coding"
+                      ? "What are we building?"
+                      : mode === "research"
+                        ? "What should we investigate?"
+                        : "What can I help with?"}
                   </h1>
                   <p className="mt-2 text-center text-[13px] text-muted">
                     {mode === "coding"
                       ? "Inspect a repository, solve a bug, or turn an idea into working code."
-                      : "Ask anything, explore an idea, or get something done."}
+                      : mode === "research"
+                        ? "Explore a topic with live web search, source comparisons and citations."
+                        : "Ask anything, explore an idea, or get something done."}
                   </p>
                   <div className="mt-7 flex flex-wrap items-center justify-center gap-2">
                     {(mode === "coding"
@@ -857,11 +880,17 @@ export function ChatWorkspace({
                           ["Review code", "Review this code for bugs, security issues, and maintainability."],
                           ["Build a feature", "Help me plan and implement this feature in small, testable steps."],
                         ]
-                      : [
-                          ["Explain a concept", "Explain a difficult concept with a clear example."],
-                          ["Help me code", "Help me understand, debug and improve this code."],
-                          ["Plan a project", "Turn an idea into a practical plan with clear next steps."],
-                        ]).map(([label, prompt]) => (
+                      : mode === "research"
+                        ? [
+                            ["Research a topic", "Research this topic using current, reputable sources and cite your findings."],
+                            ["Compare options", "Compare the leading options using current evidence and explain the trade-offs."],
+                            ["Find latest updates", "Find the latest developments on this subject and cite the sources."],
+                          ]
+                        : [
+                            ["Explain a concept", "Explain a difficult concept with a clear example."],
+                            ["Help me code", "Help me understand, debug and improve this code."],
+                            ["Plan a project", "Turn an idea into a practical plan with clear next steps."],
+                          ]).map(([label, prompt]) => (
                       <button
                         key={label}
                         type="button"
@@ -898,6 +927,20 @@ export function ChatWorkspace({
                               <span className="text-[12px] font-semibold text-fg">Atlas</span>
                               <span className="text-[10px] text-subtle">{responseModel.name}</span>
                             </div>
+                            {message.activity && message.activity.length > 0 && (
+                              <details open={!message.content} className="mb-3 max-w-[620px] rounded-xl border border-line bg-raised/65 px-3.5 py-2.5 text-[11px] text-muted">
+                                <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-fg">
+                                  <span className={cn("size-1.5 rounded-full", streaming && !message.content ? "animate-pulse bg-accent" : "bg-success")} />
+                                  {message.content ? "Activity" : message.activity[message.activity.length - 1]}
+                                  <span className="ml-auto text-[10px] text-subtle">{message.activity.length} steps</span>
+                                </summary>
+                                <ol className="mt-2 space-y-2 border-l border-line pl-3.5">
+                                  {message.activity.map((item, index) => (
+                                    <li key={index} className="leading-5">{item}</li>
+                                  ))}
+                                </ol>
+                              </details>
+                            )}
                             {message.content ? (
                               <Markdown content={message.content} />
                             ) : (
@@ -907,7 +950,7 @@ export function ChatWorkspace({
                                   <i className="size-1.5 animate-pulse rounded-full bg-accent [animation-delay:150ms]" />
                                   <i className="size-1.5 animate-pulse rounded-full bg-accent [animation-delay:300ms]" />
                                 </span>
-                                {streaming ? "Thinking" : "Preparing response"}
+                                {streaming ? "Working" : "Preparing response"}
                               </div>
                             )}
                             {message.content && (
@@ -985,7 +1028,11 @@ export function ChatWorkspace({
                 value={draft}
                 onChange={(event) => updateDraft(event.target.value)}
                 onKeyDown={handleComposerKeyDown}
-                placeholder={mode === "coding" ? "Ask Atlas to build, debug, or review code…" : "Message Atlas"}
+                placeholder={mode === "coding"
+                  ? "Ask Atlas to build, debug, or review code…"
+                  : mode === "research"
+                    ? "Ask Atlas to research a topic…"
+                    : "Message Atlas"}
                 aria-label="Message Atlas"
                 className="block max-h-[220px] min-h-[58px] w-full resize-none bg-transparent px-5 pb-2 pt-[18px] text-[14px] leading-6 text-fg outline-none placeholder:text-subtle"
               />
@@ -1009,6 +1056,24 @@ export function ChatWorkspace({
                   >
                     <Code2 className="size-3.5" />
                     Code
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMode((current) => current === "research" ? "general" : "research")}
+                    aria-pressed={mode === "research"}
+                    disabled={mode !== "research" && !selectedModel.supportsResearch}
+                    title={selectedModel.supportsResearch
+                      ? mode === "research" ? "Switch to general mode" : "Enable live web research"
+                      : "Web Research is available with Zeus and Poseidon"}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[10px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40",
+                      mode === "research"
+                        ? "border-accent/35 bg-accent/10 text-accent"
+                        : "border-line bg-surface/70 text-muted hover:border-line-strong hover:text-fg",
+                    )}
+                  >
+                    <Globe className="size-3.5" />
+                    Research
                   </button>
                   <span className="hidden text-[10px] text-subtle sm:inline">Shift + Enter for a new line</span>
                 </div>
