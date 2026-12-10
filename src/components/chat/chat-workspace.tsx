@@ -486,13 +486,13 @@ export function ChatWorkspace({
   }, [visibleConversations]);
 
   return (
-    <div className="atlas-app flex h-[100dvh] min-h-[32rem] w-full overflow-hidden bg-bg text-fg">
+    <div className="atlas-app atlas-motion-page flex h-[100dvh] min-h-[32rem] w-full overflow-hidden bg-bg text-fg">
       {sidebarOpen && (
         <button
           type="button"
           aria-label="Close navigation"
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[2px] md:hidden"
+          className="atlas-modal-backdrop fixed inset-0 z-40 bg-black/35 backdrop-blur-[2px] md:hidden"
         />
       )}
 
@@ -832,10 +832,10 @@ export function ChatWorkspace({
                 </div>
               </div>
             ) : messages.length === 0 ? (
-              <div className="flex flex-1 flex-col justify-center pb-10">
+              <div className="atlas-empty-state flex flex-1 flex-col justify-center pb-10">
                 <div className="mx-auto w-full max-w-[680px]">
                   <div className="mb-5 flex justify-center">
-                    <span className="grid size-11 place-items-center rounded-2xl border border-line bg-raised text-accent shadow-sm">
+                    <span className="atlas-empty-mark grid size-11 place-items-center rounded-2xl border border-line bg-raised text-accent shadow-sm">
                       <LogoMark className="size-6" />
                     </span>
                   </div>
@@ -875,7 +875,7 @@ export function ChatWorkspace({
                   return (
                     <article
                       key={message.id}
-                      className={message.role === "user" ? "flex justify-end" : "group flex items-start gap-3 sm:gap-4"}
+                      className={cn("atlas-message-enter", message.role === "user" ? "flex justify-end" : "group flex items-start gap-3 sm:gap-4")}
                     >
                       {message.role === "assistant" ? (
                         <>
@@ -950,7 +950,7 @@ export function ChatWorkspace({
           <div className="mx-auto max-w-[820px]">
             <form
               onSubmit={submitMessage}
-              className="rounded-[24px] border border-line-strong bg-raised shadow-[0_8px_32px_rgb(0_0_0/.07)] transition focus-within:border-accent/45 focus-within:shadow-[0_8px_34px_rgb(0_0_0/.09)]"
+              className="atlas-composer rounded-[24px] border border-line-strong bg-raised shadow-[0_8px_32px_rgb(0_0_0/.07)] transition focus-within:border-accent/45 focus-within:shadow-[0_8px_34px_rgb(0_0_0/.09)]"
             >
               <textarea
                 ref={textareaRef}
@@ -1002,14 +1002,14 @@ export function ChatWorkspace({
 
       {upgradeModel && (
         <div
-          className="fixed inset-0 z-[70] grid place-items-center bg-black/45 px-4 py-8 backdrop-blur-sm"
+          className="atlas-modal-backdrop fixed inset-0 z-[70] grid place-items-center bg-black/45 px-4 py-8 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="upgrade-title"
           onClick={() => setUpgradeModel(null)}
         >
           <div
-            className="w-full max-w-[390px] rounded-2xl border border-line-strong bg-raised p-6 shadow-frame"
+            className="atlas-modal-card w-full max-w-[390px] rounded-2xl border border-line-strong bg-raised p-6 shadow-frame"
             onClick={(event) => event.stopPropagation()}
           >
             <button
