@@ -20,7 +20,7 @@ export function getOutputTokenBudget({
   const wantsDetail = typeof prompt === "string"
     && detailedIntent.test(prompt)
     && !constrainedIntent.test(prompt);
-  const detailedCap = safeMode === "coding" ? 6_144 : 5_120;
+  const detailedCap = 7_168;
   const desiredCap = wantsDetail ? Math.max(standardCap, detailedCap) : standardCap;
   const available = Math.max(0, Math.floor(availableContextTokens - webSearchReserve));
   const modelCap = Math.max(0, Math.floor(modelMaxOutputTokens));
