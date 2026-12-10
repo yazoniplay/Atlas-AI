@@ -1,46 +1,104 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { Moon, Sun } from "lucide-react";
-import { applyTheme, readTheme, type Theme } from "@/lib/theme";
+import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
+import {
+  applyPreference,
+  readPreference,
+  resolveTheme,
+  subscribeToSystemTheme,
+  type ResolvedTheme,
+  type ThemePreference,
+} from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const listeners = new Set<() => void>();
 
 function subscribe(callback: () => void) {
   listeners.add(callback);
-  return () => listeners.delete(callback);
+  // When following the device, re-apply if the OS theme changes.
+  const unsubscribeSystem = subscribeToSystemTheme(() => {
+    if (readPreference() === "system") applyPreference("system");
+    callback();
+  });
+  return () => {
+    listeners.delete(callback);
+    unsubscribeSystem();
+  };
 }
 
-function setTheme(theme: Theme) {
-  applyTheme(theme);
-  listeners.forEach((l) => l());
+function setPreference(preference: ThemePreference) {
+  applyPreference(preference);
+  listeners.forEach((listener) => listener());
 }
 
-export function useTheme() {
-  const theme = useSyncExternalStore(subscribe, readTheme, () => "dark" as Theme);
-  return { theme, setTheme };
+export function useThemePreference() {
+  const preference = useSyncExternalStore(subscribe, readPreference, () => "system" as const);
+  const resolved = useSyncExternalStore<ResolvedTheme>(
+    subscribe,
+    () => resolveTheme(readPreference()),
+    () => "light",
+  );
+  return { preference, resolved, setPreference };
 }
 
-export function ThemeToggle({ className, withLabel = false }: { className?: string; withLabel?: boolean }) {
-  const { theme, setTheme } = useTheme();
-  const next: Theme = theme === "dark" ? "light" : "dark";
-  const label = theme === "dark" ? "Switch to light theme" : "Switch to dark theme";
+/** Compact icon button for marketing headers: flips between light and dark. */
+export function ThemeToggle({ className }: { className?: string }) {
+  const { resolved, setPreference } = useThemePreference();
+  const next: ResolvedTheme = resolved === "dark" ? "light" : "dark";
+  const label = next === "dark" ? "Use dark theme" : "Use light theme";
 
   return (
     <button
       type="button"
-      onClick={() => setTheme(next)}
+      onClick={() => setPreference(next)}
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex items-center gap-2 rounded-lg text-muted transition-colors hover:bg-hover hover:text-fg",
-        withLabel ? "h-9 w-full px-2.5 text-sm" : "size-9 justify-center",
+        "grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg",
         className,
       )}
     >
-      {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
-      {withLabel && <span>{theme === "dark" ? "Light theme" : "Dark theme"}</span>}
+      {resolved === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
     </button>
+  );
+}
+
+const OPTIONS: { value: ThemePreference; label: string; icon: LucideIcon }[] = [
+  { value: "system", label: "System", icon: Monitor },
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+];
+
+/** Three-way control (System / Light / Dark) for the account menu. */
+export function ThemeSwitcher({ className }: { className?: string }) {
+  const { preference, setPreference } = useThemePreference();
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Theme"
+      className={cn("grid grid-cols-3 gap-0.5 rounded-lg bg-hover p-0.5", className)}
+    >
+      {OPTIONS.map(({ value, label, icon: Icon }) => {
+        const active = preference === value;
+        return (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => setPreference(value)}
+            className={cn(
+              "flex h-7 items-center justify-center gap-1.5 rounded-md text-[12px] transition-colors",
+              active ? "bg-raised text-fg shadow-sm" : "text-muted hover:text-fg",
+            )}
+          >
+            <Icon className="size-3.5" />
+            {label}
+          </button>
+        );
+      })}
+    </div>
   );
 }

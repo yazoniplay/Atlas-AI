@@ -1,62 +1,78 @@
 @import "tailwindcss";
 
+/*
+ * Atlas design tokens — "precision tool".
+ * Graphite neutrals, one cobalt accent reserved for primary actions, focus
+ * and the active model. Components use the semantic utilities below
+ * (bg-surface, text-muted, border-line, ...) and never per-theme variants.
+ *
+ * The theme follows the device by default; see lib/theme.ts.
+ */
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #FAFAFA;
-  --surface: #FFFFFF;
-  --raised: #FFFFFF;
-  --hover: #F4F4F5;
-  --line: #E4E4E7;
-  --line-strong: #D4D4D8;
-  --fg: #09090B;
-  --muted: #52525B;
-  --subtle: #71717A;
-  --accent: #2563EB;
-  --accent-fg: #FFFFFF;
-  --accent-soft: rgb(37 99 235 / 0.1);
-  --danger: #DC2626;
-  --danger-soft: rgb(220 38 38 / 0.09);
-  --success: #15803D;
-  --overlay: rgb(9 9 11 / 0.46);
-  --shadow: 0 18px 56px rgb(9 9 11 / 0.1);
-  --code-bg: #F4F4F5;
-  --code-fg: #18181B;
-  --code-comment: #71717A;
-  --code-keyword: #1D4ED8;
-  --code-string: #047857;
-  --code-number: #7C3AED;
-  --code-title: #0369A1;
-  --code-attr: #B45309;
+  --bg: #fcfcfd;
+  --surface: #f4f4f6;
+  --raised: #ffffff;
+  --hover: #ebebef;
+  --line: #e3e4e8;
+  --line-strong: #d0d2d8;
+  --fg: #17181c;
+  --muted: #565964;
+  --subtle: #858892;
+  --accent: #2c52e0;
+  --accent-hover: #2345c7;
+  --accent-text: #2244c4;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(44 82 224 / 0.09);
+  --danger: #c4312a;
+  --danger-soft: rgb(196 49 42 / 0.08);
+  --success: #237a46;
+  --overlay: rgb(23 24 28 / 0.4);
+  --shadow-menu: 0 1px 2px rgb(23 24 28 / 0.06), 0 10px 28px -6px rgb(23 24 28 / 0.14);
+  --shadow-frame: 0 1px 1px rgb(23 24 28 / 0.04), 0 24px 64px -24px rgb(23 24 28 / 0.18);
+
+  --code-bg: #f4f4f6;
+  --code-fg: #22232a;
+  --code-comment: #858892;
+  --code-keyword: #2344c7;
+  --code-string: #237a46;
+  --code-number: #8b3fb0;
+  --code-title: #0f6a9e;
+  --code-attr: #9a5b0b;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #09090B;
-  --surface: #111113;
-  --raised: #18181B;
-  --hover: #27272A;
-  --line: #27272A;
-  --line-strong: #3F3F46;
-  --fg: #FAFAFA;
-  --muted: #A1A1AA;
-  --subtle: #71717A;
-  --accent: #3B82F6;
-  --accent-fg: #FFFFFF;
-  --accent-soft: rgb(59 130 246 / 0.15);
-  --danger: #F87171;
-  --danger-soft: rgb(248 113 113 / 0.12);
-  --success: #4ADE80;
-  --overlay: rgb(0 0 0 / 0.68);
-  --shadow: 0 18px 56px rgb(0 0 0 / 0.36);
-  --code-bg: #111113;
-  --code-fg: #E4E4E7;
-  --code-comment: #71717A;
-  --code-keyword: #93C5FD;
-  --code-string: #86EFAC;
-  --code-number: #C4B5FD;
-  --code-title: #7DD3FC;
-  --code-attr: #FCD34D;
+  --bg: #17181b;
+  --surface: #111215;
+  --raised: #1f2024;
+  --hover: #27282d;
+  --line: #2a2b31;
+  --line-strong: #3a3c43;
+  --fg: #ecedf0;
+  --muted: #a3a6ae;
+  --subtle: #70737c;
+  --accent: #3d63f5;
+  --accent-hover: #5277ff;
+  --accent-text: #8ea6ff;
+  --accent-fg: #ffffff;
+  --accent-soft: rgb(91 127 255 / 0.14);
+  --danger: #f07a72;
+  --danger-soft: rgb(240 122 114 / 0.12);
+  --success: #5fc68a;
+  --overlay: rgb(5 6 8 / 0.62);
+  --shadow-menu: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -8px rgb(0 0 0 / 0.55);
+  --shadow-frame: 0 1px 1px rgb(0 0 0 / 0.3), 0 32px 80px -24px rgb(0 0 0 / 0.6);
+
+  --code-bg: #121316;
+  --code-fg: #dfe1e6;
+  --code-comment: #70737c;
+  --code-keyword: #8ea6ff;
+  --code-string: #7fd3a0;
+  --code-number: #d3a6f0;
+  --code-title: #79c6ee;
+  --code-attr: #e9c27a;
 }
 
 @theme inline {
@@ -70,27 +86,51 @@
   --color-muted: var(--muted);
   --color-subtle: var(--subtle);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
   --color-accent-fg: var(--accent-fg);
   --color-accent-soft: var(--accent-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-success: var(--success);
   --color-overlay: var(--overlay);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --shadow-pop: var(--shadow);
+
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --shadow-menu: var(--shadow-menu);
+  --shadow-frame: var(--shadow-frame);
+
+  --animate-pop: pop 140ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  --animate-fade: fade 160ms ease-out both;
+  --animate-blink: blink 1s steps(2, start) infinite;
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes blink {
+  to { visibility: hidden; }
 }
 
 html {
   background: var(--bg);
   color: var(--fg);
   -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
 }
 
 body {
   font-family: var(--font-sans);
-  font-feature-settings: "ss01", "cv11";
+  font-size: 15px;
+  line-height: 1.6;
 }
 
 ::selection {
@@ -115,86 +155,77 @@ body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
-/* Conversation typography */
+/* ---------- Conversation typography ---------- */
 .prose-chat {
   color: var(--fg);
-  font-size: 0.9rem;
-  line-height: 1.8;
+  font-size: 15px;
+  line-height: 1.7;
   overflow-wrap: anywhere;
 }
 .prose-chat > :first-child { margin-top: 0; }
 .prose-chat > :last-child { margin-bottom: 0; }
-.prose-chat p { margin: 0.8em 0; }
+.prose-chat p { margin: 0.75em 0; }
 .prose-chat h1,
 .prose-chat h2,
 .prose-chat h3,
 .prose-chat h4 {
-  margin: 1.5em 0 0.55em;
-  font-weight: 620;
+  margin: 1.5em 0 0.5em;
+  font-weight: 600;
   line-height: 1.3;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
-.prose-chat h1 { font-size: 1.45em; }
-.prose-chat h2 { font-size: 1.22em; }
+.prose-chat h1 { font-size: 1.4em; }
+.prose-chat h2 { font-size: 1.2em; }
 .prose-chat h3 { font-size: 1.05em; }
 .prose-chat ul,
-.prose-chat ol { margin: 0.8em 0; padding-left: 1.5em; }
+.prose-chat ol { margin: 0.75em 0; padding-left: 1.4em; }
 .prose-chat ul { list-style: disc; }
 .prose-chat ol { list-style: decimal; }
-.prose-chat li { margin: 0.32em 0; }
+.prose-chat li { margin: 0.3em 0; padding-left: 0.2em; }
 .prose-chat li::marker { color: var(--subtle); }
 .prose-chat a {
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
-.prose-chat strong { font-weight: 650; }
+.prose-chat strong { font-weight: 600; }
 .prose-chat blockquote {
-  margin: 1.1em 0;
+  margin: 1em 0;
   border-left: 2px solid var(--line-strong);
   padding-left: 1em;
   color: var(--muted);
 }
 .prose-chat hr { margin: 1.6em 0; border: 0; border-top: 1px solid var(--line); }
 .prose-chat :not(pre) > code {
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: var(--raised);
-  padding: 0.12em 0.38em;
+  border-radius: 4px;
+  background: var(--hover);
+  padding: 0.12em 0.36em;
   font-family: var(--font-mono);
   font-size: 0.86em;
 }
 .prose-chat table {
   display: block;
   width: 100%;
-  margin: 1.2em 0;
+  margin: 1.1em 0;
   overflow-x: auto;
   border-collapse: collapse;
-  font-size: 0.88em;
+  font-size: 0.9em;
 }
 .prose-chat th,
 .prose-chat td {
-  border: 1px solid var(--line);
-  padding: 0.55em 0.8em;
+  border-bottom: 1px solid var(--line);
+  padding: 0.55em 0.9em 0.55em 0;
   text-align: left;
+  white-space: nowrap;
 }
-.prose-chat th { background: var(--surface); font-weight: 600; }
+.prose-chat th { color: var(--muted); font-weight: 500; }
 
-.atlas-section-label {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  color: var(--subtle);
-}
-
-.atlas-code { background: var(--code-bg); }
-.atlas-code pre { color: var(--code-fg); }
-
-/* highlight.js */
+/* ---------- highlight.js ---------- */
 .hljs { color: var(--code-fg); background: transparent; }
 .hljs-comment, .hljs-quote { color: var(--code-comment); font-style: italic; }
 .hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-literal, .hljs-type { color: var(--code-keyword); }
