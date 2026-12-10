@@ -859,14 +859,14 @@ export function ChatWorkspace({
                       <LogoMark className="size-6" />
                     </span>
                   </div>
-                  <h1 className="text-center text-[30px] font-semibold leading-tight tracking-[-.055em] text-fg sm:text-[40px]">
+                  <h1 key={mode} className="atlas-mode-content text-center text-[30px] font-semibold leading-tight tracking-[-.055em] text-fg sm:text-[40px]">
                     {mode === "coding"
                       ? "What are we building?"
                       : mode === "research"
                         ? "What should we investigate?"
                         : "What can I help with?"}
                   </h1>
-                  <p className="mt-2 text-center text-[13px] text-muted">
+                  <p key={mode + "-subtitle"} className="atlas-mode-content mt-2 text-center text-[13px] text-muted">
                     {mode === "coding"
                       ? "Inspect a repository, solve a bug, or turn an idea into working code."
                       : mode === "research"
@@ -930,13 +930,13 @@ export function ChatWorkspace({
                             {message.activity && message.activity.length > 0 && (
                               <details open={!message.content} className="mb-3 max-w-[620px] rounded-xl border border-line bg-raised/65 px-3.5 py-2.5 text-[11px] text-muted">
                                 <summary className="flex cursor-pointer list-none items-center gap-2 font-medium text-fg">
-                                  <span className={cn("size-1.5 rounded-full", streaming && !message.content ? "animate-pulse bg-accent" : "bg-success")} />
+                                  <span className={cn("atlas-activity-indicator size-1.5 rounded-full", streaming && !message.content ? "bg-accent" : "bg-success")} />
                                   {message.content ? "Activity" : message.activity[message.activity.length - 1]}
                                   <span className="ml-auto text-[10px] text-subtle">{message.activity.length} steps</span>
                                 </summary>
                                 <ol className="mt-2 space-y-2 border-l border-line pl-3.5">
                                   {message.activity.map((item, index) => (
-                                    <li key={index} className="leading-5">{item}</li>
+                                    <li key={index} className="atlas-activity-step leading-5" style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}>{item}</li>
                                   ))}
                                 </ol>
                               </details>
