@@ -301,6 +301,7 @@ export async function POST(request: Request) {
   // Groq's current Atlas models accept low/medium/high. "Max" uses the
   // highest supported reasoning setting with a larger completion budget.
   const reasoningEffort = requestedReasoningEffort === "max" ? "high" : requestedReasoningEffort;
+  const responseTemperature = mode === "coding" ? 0.25 : model.temperature;
   const webSearchReserve = webSearchExpected ? 2_000 : 0;
   // Keep internal browser-search overhead on the shared server budget, not the user allowance.
   const researchProviderReserve = webSearchExpected ? 50_000 : 0;
@@ -525,7 +526,7 @@ export async function POST(request: Request) {
               model: model.groqModel,
               messages: agentMessages,
               max_completion_tokens: outputTokenBudget,
-              temperature: model.temperature,
+              temperature: responseTemperature,
               reasoning_effort: reasoningEffort,
             });
             repositoryPromptTokens += finalResult.usage?.prompt_tokens ?? estimateTokens(JSON.stringify(agentMessages));
@@ -546,7 +547,7 @@ export async function POST(request: Request) {
             model: model.groqModel,
             messages,
             max_completion_tokens: outputTokenBudget,
-            temperature: model.temperature,
+            temperature: responseTemperature,
             reasoning_effort: reasoningEffort,
             stream: true,
             stream_options: { include_usage: true },
