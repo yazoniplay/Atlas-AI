@@ -921,16 +921,10 @@ export function ChatWorkspace({
               />
               <div className="flex items-center justify-between gap-3 px-3 pb-3">
                 <div className="flex min-w-0 items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setModelMenuOpen((open) => !open)}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface/70 px-2.5 text-[10px] font-medium text-muted transition hover:bg-hover hover:text-fg"
-                    aria-label="Change model"
-                  >
+                  <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface/70 px-2.5 text-[10px] font-medium text-muted">
                     <Sparkles className="size-3 text-accent" />
                     {selectedModel.name}
-                    <ChevronDown className="size-3 text-subtle" />
-                  </button>
+                  </span>
                   <span className="hidden text-[10px] text-subtle sm:inline">Shift + Enter for a new line</span>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
