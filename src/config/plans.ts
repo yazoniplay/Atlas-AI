@@ -67,7 +67,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       fiveHourTokens: 120_000,
     },
     features: NO_FEATURES,
-    highlights: ["Zeus and Poseidon", "8K context window", "120K tokens per rolling 5 hours"],
+    highlights: ["Zeus and Poseidon", "8K context window", "120K model tokens per rolling 5 hours"],
   },
   core: {
     id: "core",
@@ -81,7 +81,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       fiveHourTokens: 300_000,
     },
     features: NO_FEATURES,
-    highlights: ["Adds Titan", "16K context window", "300K tokens per rolling 5 hours"],
+    highlights: ["Adds Titan", "16K context window", "300K model tokens per rolling 5 hours"],
   },
   insight: {
     id: "insight",
@@ -95,7 +95,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
       fiveHourTokens: 700_000,
     },
     features: { ...NO_FEATURES, memory: true },
-    highlights: ["Adds Prime", "32K context window", "700K tokens per rolling 5 hours", "Memory across chats"],
+    highlights: ["Adds Prime", "32K context window", "700K model tokens per rolling 5 hours", "Memory across chats"],
   },
   data: {
     id: "data",
@@ -111,7 +111,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     features: { ...NO_FEATURES, memory: true, skills: true, appConnections: true },
     highlights: [
       "64K context window",
-      "1.5M tokens per rolling 5 hours",
+      "1.5M model tokens per rolling 5 hours",
       "Memory, skills and app connections",
     ],
   },
@@ -137,7 +137,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
     highlights: [
       "Everything in Atlas Data",
       "128K context window",
-      "3M tokens per rolling 5 hours",
+      "3M model tokens per rolling 5 hours",
       "Team accounts and admin controls",
     ],
   },
