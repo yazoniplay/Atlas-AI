@@ -2,7 +2,7 @@ export type ProviderId = "gemini" | "nvidia" | "groq";
 export type ReasoningEffort = "low" | "medium" | "high";
 
 export interface RoutableModel {
-  name: string;
+  name?: string;
   provider: "gemini" | "nvidia";
   providerModel: string;
   providerModelEnv: string;
