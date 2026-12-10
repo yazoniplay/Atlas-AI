@@ -193,7 +193,14 @@ export async function POST(request: Request) {
   priorMessages = fittedContext.messages;
   const estimatedPromptTokens = fittedContext.estimatedPromptTokens + repositoryContextReserve;
   const availableContextTokens = account.plan.limits.contextTokens - estimatedPromptTokens;
-  const repositoryToolReserve = repositoryAgent ? 1_600 : 0;
+  // Reserve room for two bounded inspection turns (including tool results and
+  // repeated prompt context) so repository work cannot silently overrun quota.
+  const repositoryToolReserve = repositoryAgent
+    ? Math.min(
+        estimatedPromptTokens * 2 + 2_200,
+        Math.max(0, account.plan.limits.contextTokens - estimatedPromptTokens - 256),
+      )
+    : 0;
   const outputTokenBudget = Math.min(model.maxOutputTokens, availableContextTokens - repositoryToolReserve);
   if (outputTokenBudget < 64) {
     return jsonError(
@@ -309,7 +316,7 @@ export async function POST(request: Request) {
           let agentCompletionTokens = 0;
           let toolCallsUsed = 0;
           let reachedToolLimit = false;
-          const maxToolCalls = 4;
+          const maxToolCalls = 2;
           const maxToolRounds = 2;
 
           for (let round = 0; round < maxToolRounds; round += 1) {
@@ -350,7 +357,7 @@ export async function POST(request: Request) {
               agentMessages.push({
                 role: "tool",
                 tool_call_id: call.id,
-                content: toolResult.slice(0, 9_000),
+                content: toolResult.slice(0, 4_500),
               });
               toolCallsUsed += 1;
             }
@@ -361,13 +368,7 @@ export async function POST(request: Request) {
           if (!assistantText.trim()) {
             const finalResult = await groq.chat.completions.create({
               model: model.groqModel,
-              messages: [
-                ...agentMessages,
-                {
-                  role: "system",
-                  content: "Tool inspection is complete. Do not call tools. Give the best answer supported by the repository evidence already retrieved. State any remaining uncertainty explicitly.",
-                },
-              ],
+              messages: agentMessages,
               max_completion_tokens: outputTokenBudget,
               temperature: model.temperature,
               reasoning_effort: model.reasoningEffort,
@@ -381,7 +382,7 @@ export async function POST(request: Request) {
           promptTokens = Math.max(promptTokens, agentPromptTokens);
           completionTokens = Math.max(agentCompletionTokens, estimateTokens(assistantText));
           send("delta", { text: assistantText });
-        } else {else {
+        } else {
           const stream = await groq.chat.completions.create({
             model: model.groqModel,
             messages,
