@@ -528,6 +528,8 @@ export function ChatWorkspace({
           <button
             type="button"
             onClick={startNewChat}
+            title={sidebarCollapsed ? "New chat" : undefined}
+            aria-label="New chat"
             className={cn("group flex h-11 w-full items-center rounded-xl border border-line-strong bg-raised text-left text-[13px] font-medium text-fg shadow-sm transition hover:border-accent/40 hover:bg-hover", sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3.5")}
           >
             <span className="grid size-7 place-items-center rounded-lg bg-accent text-accent-fg transition group-hover:scale-105">
@@ -549,7 +551,7 @@ export function ChatWorkspace({
           <span className="rounded-full bg-hover px-2 py-0.5 font-mono text-[10px] tabular-nums text-subtle">{visibleConversations.length}</span>
         </div>}
 
-        <div className={cn("pb-3", sidebarCollapsed ? "px-2" : "px-3")}>
+        <div className={cn("relative pb-3", sidebarCollapsed ? "px-2" : "px-3")}>
           <div className={cn("flex h-10 items-center rounded-xl border border-line bg-bg/70 text-muted transition focus-within:border-line-strong focus-within:bg-raised", sidebarCollapsed ? "justify-center px-0" : "gap-2.5 px-3")}>
             <Search className="size-3.5 shrink-0 text-subtle" />
             {!sidebarCollapsed && <input
