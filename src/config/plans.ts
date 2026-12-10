@@ -16,7 +16,7 @@ export type PlanId = (typeof PLAN_IDS)[number];
 export interface PlanLimits {
   /** Maximum total prompt context, including system prompt and conversation history. */
   contextTokens: number;
-  /** Token allowance across all models in a rolling five-hour window. */
+  /** Selected Atlas model-token allowance in a rolling five-hour window; internal research usage is tracked separately. */
   fiveHourTokens: number;
 }
 
