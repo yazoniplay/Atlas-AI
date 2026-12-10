@@ -520,7 +520,7 @@ export async function POST(request: Request) {
             status: caught.status,
             code: caught.code,
             type: caught.type,
-            requestId: caught.request_id,
+            requestId: caught.requestID,
             message: caught.message,
           });
         } else {
