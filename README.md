@@ -55,6 +55,17 @@ Plan capacity is configured in src/config/plans.ts:
 
 There are no daily or per-model message-count quotas. Usage is measured in tokens, not message count. Older usage events naturally leave the five-hour window as they pass the five-hour mark.
 
+## Coding Mode and repository inspection
+
+Coding Mode adds a dedicated engineering instruction set. Optionally connect a public GitHub repository by entering its main URL in the Coding Mode composer. The repository agent can:
+
+- Map the repository's text-file structure.
+- Read selected source, configuration, and documentation files.
+- Search a bounded set of source files for symbols, errors, and phrases.
+- Use retrieved files as evidence when diagnosing and proposing changes.
+
+Repository inspection is read-only. Atlas does not write commits, open pull requests, or modify repositories in this milestone. Private repositories are not supported. The GitHub connection uses unauthenticated public endpoints, has bounded file/tool output, and never accepts arbitrary host URLs.
+
 ## Database and security
 
 - Every user table uses Row Level Security.
