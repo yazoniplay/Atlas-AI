@@ -174,6 +174,7 @@ export function ChatWorkspace({
   const [menuId, setMenuId] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
+  const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -217,6 +218,16 @@ export function ChatWorkspace({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  async function copyMessage(message: ChatMessage) {
+    try {
+      await navigator.clipboard.writeText(message.content);
+      setCopiedMessageId(message.id);
+      window.setTimeout(() => setCopiedMessageId((current) => current === message.id ? null : current), 1400);
+    } catch {
+      setError("Couldn't copy that message. Check your browser clipboard permissions.");
+    }
+  }
 
   function startNewChat() {
     abortRef.current?.abort();
@@ -449,65 +460,67 @@ export function ChatWorkspace({
   }, [visibleConversations]);
 
   return (
-    <div className="atlas-app flex h-dvh min-h-[30rem] overflow-hidden bg-bg text-fg">
+    <div className="atlas-app flex h-[100dvh] min-h-[32rem] w-full overflow-hidden bg-bg text-fg">
       {sidebarOpen && (
         <button
           type="button"
           aria-label="Close navigation"
           onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-30 bg-black/55 md:hidden"
+          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[2px] md:hidden"
         />
       )}
 
       <aside
         className={cn(
-          "atlas-sidebar fixed inset-y-0 left-0 z-40 flex w-[264px] shrink-0 flex-col border-r border-line bg-surface transition-transform duration-200 md:relative md:translate-x-0",
+          "atlas-sidebar fixed inset-y-0 left-0 z-50 flex w-[286px] shrink-0 flex-col border-r border-line bg-surface transition-transform duration-200 md:relative md:z-10 md:translate-x-0",
           sidebarOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        <div className="flex h-[68px] items-center justify-between border-b border-line px-5">
+        <div className="flex h-[64px] shrink-0 items-center justify-between border-b border-line/80 px-5">
           <Wordmark />
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-fg md:hidden"
+            className="grid size-8 place-items-center rounded-lg text-muted transition hover:bg-hover hover:text-fg md:hidden"
             aria-label="Close navigation"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        <div className="px-3 pb-5 pt-4">
+        <div className="space-y-1 px-3 pb-5 pt-4">
           <button
             type="button"
             onClick={startNewChat}
-            className="flex h-10 w-full items-center gap-2 rounded-lg border border-line-strong px-3 text-[13px] font-medium text-fg transition hover:border-accent/50 hover:bg-hover"
+            className="group flex h-11 w-full items-center gap-3 rounded-xl border border-line-strong bg-raised px-3.5 text-left text-[13px] font-medium text-fg shadow-sm transition hover:border-accent/40 hover:bg-hover"
           >
-            <Plus className="size-4 text-accent" />
+            <span className="grid size-7 place-items-center rounded-lg bg-accent text-accent-fg transition group-hover:scale-105">
+              <Plus className="size-4" />
+            </span>
             New chat
-            <kbd className="ml-auto rounded border border-line px-1.5 py-0.5 text-[10px] font-normal text-subtle">⌘ K</kbd>
+            <kbd className="ml-auto rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-normal text-subtle">⌘ K</kbd>
           </button>
           <Link
             href="/pricing"
-            className="mt-1 flex h-9 items-center gap-2 rounded-lg px-3 text-[12px] text-muted transition hover:bg-hover hover:text-fg"
+            className="flex h-10 items-center gap-3 rounded-xl px-3.5 text-[12px] text-muted transition hover:bg-hover hover:text-fg"
           >
-            <Sparkles className="size-3.5" />
-            Plans & models
+            <Sparkles className="size-4" />
+            Explore models & plans
           </Link>
         </div>
 
-        <div className="flex items-center justify-between px-5 pb-2">
-          <span className="atlas-section-label">History</span>
-          <span className="font-mono text-[10px] text-subtle">{visibleConversations.length}</span>
+        <div className="flex items-center justify-between px-5 pb-2.5">
+          <span className="text-[11px] font-semibold tracking-[-.01em] text-muted">Your chats</span>
+          <span className="rounded-full bg-hover px-2 py-0.5 font-mono text-[10px] tabular-nums text-subtle">{visibleConversations.length}</span>
         </div>
 
-        <div className="px-3 pb-2">
-          <div className="flex h-9 items-center gap-2 rounded-lg border border-line bg-bg/70 px-2.5 text-muted focus-within:border-line-strong">
-            <Search className="size-3.5 shrink-0" />
+        <div className="px-3 pb-3">
+          <div className="flex h-10 items-center gap-2.5 rounded-xl border border-line bg-bg/70 px-3 text-muted transition focus-within:border-line-strong focus-within:bg-raised">
+            <Search className="size-3.5 shrink-0 text-subtle" />
             <input
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
-              placeholder="Search conversations"
+              placeholder="Search chats"
               aria-label="Search conversations"
               className="min-w-0 flex-1 bg-transparent text-[12px] text-fg outline-none placeholder:text-subtle"
             />
@@ -516,7 +529,7 @@ export function ChatWorkspace({
                 type="button"
                 onClick={() => setSearchText("")}
                 aria-label="Clear search"
-                className="text-subtle hover:text-fg"
+                className="grid size-5 place-items-center rounded text-subtle transition hover:bg-hover hover:text-fg"
               >
                 <X className="size-3" />
               </button>
@@ -524,22 +537,22 @@ export function ChatWorkspace({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 pt-2">
+        <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4 pt-1">
           {grouped.length === 0 ? (
-            <p className="px-3 py-5 text-[12px] leading-5 text-subtle">
-              {searchText ? "No conversations match that search." : "Your conversations will appear here."}
-            </p>
+            <div className="mx-1 rounded-xl border border-dashed border-line px-3 py-5 text-center">
+              <MessageSquare className="mx-auto size-4 text-subtle" />
+              <p className="mt-2 text-[11px] font-medium text-muted">{searchText ? "No matching chats" : "No conversations yet"}</p>
+              <p className="mt-1 text-[10px] leading-5 text-subtle">{searchText ? "Try a different search." : "Start a chat and it will appear here."}</p>
+            </div>
           ) : (
             grouped.map((group) => (
               <section key={group.label} className="mb-5">
-                <p className="px-3 pb-1.5 text-[10px] font-medium uppercase tracking-[.12em] text-subtle">
-                  {group.label}
-                </p>
+                <p className="px-3 pb-1.5 pt-1 text-[10px] font-semibold text-subtle">{group.label}</p>
                 {group.items.map((conversation) => (
                   <div
                     key={conversation.id}
                     className={cn(
-                      "group relative mb-0.5 flex min-w-0 items-center rounded-lg",
+                      "group relative mb-0.5 flex min-w-0 items-center rounded-xl transition",
                       activeId === conversation.id ? "bg-hover" : "hover:bg-hover/70",
                     )}
                   >
@@ -556,12 +569,12 @@ export function ChatWorkspace({
                           value={renameDraft}
                           onChange={(event) => setRenameDraft(event.target.value)}
                           maxLength={200}
-                          className="h-8 min-w-0 flex-1 rounded-md border border-line-strong bg-bg px-2 text-[12px] outline-none focus:border-accent"
+                          className="h-8 min-w-0 flex-1 rounded-lg border border-line-strong bg-raised px-2 text-[12px] outline-none focus:border-accent"
                         />
-                        <button type="submit" className="grid size-7 place-items-center text-success" aria-label="Save name">
+                        <button type="submit" className="grid size-7 place-items-center rounded-md text-success hover:bg-hover" aria-label="Save name">
                           <Check className="size-3.5" />
                         </button>
-                        <button type="button" onClick={() => setRenamingId(null)} className="grid size-7 place-items-center text-muted" aria-label="Cancel rename">
+                        <button type="button" onClick={() => setRenamingId(null)} className="grid size-7 place-items-center rounded-md text-muted hover:bg-hover" aria-label="Cancel rename">
                           <X className="size-3.5" />
                         </button>
                       </form>
@@ -572,14 +585,14 @@ export function ChatWorkspace({
                           onClick={() => void openConversation(conversation)}
                           className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2.5 text-left"
                         >
-                          <MessageSquare className="size-3.5 shrink-0 text-subtle" />
+                          <MessageSquare className={cn("size-3.5 shrink-0", activeId === conversation.id ? "text-accent" : "text-subtle")} />
                           <span className="truncate text-[12px] text-fg">{conversation.title}</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => setMenuId(menuId === conversation.id ? null : conversation.id)}
                           className={cn(
-                            "mr-1 grid size-7 shrink-0 place-items-center rounded-md text-subtle hover:bg-raised hover:text-fg",
+                            "mr-1 grid size-7 shrink-0 place-items-center rounded-lg text-subtle transition hover:bg-raised hover:text-fg",
                             menuId === conversation.id ? "visible" : "invisible group-hover:visible focus:visible",
                           )}
                           aria-label="Conversation actions"
@@ -587,7 +600,7 @@ export function ChatWorkspace({
                           <Ellipsis className="size-4" />
                         </button>
                         {menuId === conversation.id && (
-                          <div className="absolute right-1 top-9 z-20 w-36 rounded-lg border border-line-strong bg-raised p-1 shadow-xl">
+                          <div className="absolute right-1 top-10 z-30 w-40 rounded-xl border border-line-strong bg-raised p-1.5 shadow-menu animate-pop">
                             <button
                               type="button"
                               onClick={() => {
@@ -595,14 +608,14 @@ export function ChatWorkspace({
                                 setRenameDraft(conversation.title);
                                 setMenuId(null);
                               }}
-                              className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-[12px] hover:bg-hover"
+                              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[12px] text-fg transition hover:bg-hover"
                             >
-                              <Pencil className="size-3.5" /> Rename
+                              <Pencil className="size-3.5 text-muted" /> Rename
                             </button>
                             <button
                               type="button"
                               onClick={() => void deleteConversation(conversation)}
-                              className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-[12px] text-danger hover:bg-danger-soft"
+                              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-[12px] text-danger transition hover:bg-danger-soft"
                             >
                               <Trash2 className="size-3.5" /> Delete
                             </button>
@@ -617,32 +630,35 @@ export function ChatWorkspace({
           )}
         </div>
 
-        <div className="border-t border-line p-3">
-          <div className="mb-3 rounded-lg bg-raised/70 px-3 py-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[12px] font-medium">{plan.name}</span>
-              <Link href="/pricing" className="text-[11px] text-accent hover:underline">View plans</Link>
+        <div className="shrink-0 border-t border-line/80 p-3">
+          <div className="mb-3 rounded-xl border border-line bg-raised/75 px-3.5 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-semibold text-fg">{plan.name}</p>
+                <p className="mt-0.5 text-[10px] text-subtle">Usage · rolling 5 hours</p>
+              </div>
+              <Link href="/pricing" className="text-[10px] font-semibold text-accent transition hover:text-accent-hover">Upgrade</Link>
             </div>
-            <div className="mt-2 h-1 overflow-hidden rounded-full bg-line">
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
               <div
-                className="h-full rounded-full bg-accent transition-all"
+                className="h-full rounded-full bg-accent transition-[width] duration-300"
                 style={{ width: usagePercent + "%" }}
               />
             </div>
-            <p className="mt-1.5 text-[10px] text-subtle">
-              {formatTokenCount(usageTokens)} / {formatTokenCount(plan.limits.fiveHourTokens)} tokens used · rolling 5 hours
-            </p>
-            <p className="mt-1 text-[10px] text-subtle">
-              Context window · {formatTokenCount(plan.limits.contextTokens)} tokens
-            </p>
+            <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-subtle">
+              <span>{formatTokenCount(usageTokens)} used</span>
+              <span>{formatTokenCount(plan.limits.fiveHourTokens)} total</span>
+            </div>
+            <p className="mt-1.5 text-[10px] text-subtle">{formatTokenCount(plan.limits.contextTokens)} context window</p>
           </div>
-          <div className="flex items-center gap-2 px-1">
-            <div className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent">
+
+          <div className="flex items-center gap-2 rounded-xl px-1 py-1">
+            <div className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-raised text-[11px] font-semibold text-fg">
               {(userEmail || "A").slice(0, 1).toUpperCase()}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[11px] font-medium">{userEmail || "Your account"}</p>
-              <p className="text-[10px] text-subtle">{plan.name}</p>
+              <p className="truncate text-[11px] font-semibold text-fg">{userEmail || "Your account"}</p>
+              <p className="mt-0.5 text-[10px] text-subtle">{plan.name}</p>
             </div>
             <ThemeToggle />
             <form action="/auth/signout" method="post">
@@ -659,14 +675,14 @@ export function ChatWorkspace({
         </div>
       </aside>
 
-      <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-[60px] shrink-0 items-center justify-between border-b border-line px-4 sm:px-7">
-          <div className="flex min-w-0 items-center gap-3">
+      <main className="flex min-w-0 flex-1 flex-col bg-bg">
+        <header className="relative z-20 flex h-[62px] shrink-0 items-center justify-between border-b border-line/70 bg-bg/95 px-3 backdrop-blur-xl sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              aria-label="Open navigation"
-              className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-fg md:hidden"
+              aria-label="Open chat history"
+              className="grid size-9 shrink-0 place-items-center rounded-xl text-muted transition hover:bg-hover hover:text-fg md:hidden"
             >
               <Menu className="size-4" />
             </button>
@@ -675,164 +691,223 @@ export function ChatWorkspace({
                 type="button"
                 onClick={() => setModelMenuOpen((open) => !open)}
                 aria-expanded={modelMenuOpen}
-                className="inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-[12px] font-medium transition hover:bg-hover"
+                aria-haspopup="menu"
+                className="group inline-flex h-10 items-center gap-2 rounded-xl px-2.5 text-left transition hover:bg-hover"
               >
-                <span className="grid size-5 place-items-center rounded-md bg-accent-soft text-accent">
-                  <Sparkles className="size-3" />
+                <span className="grid size-7 place-items-center rounded-lg bg-accent-soft text-accent">
+                  <LogoMark className="size-4" />
                 </span>
-                {selectedModel.name}
-                <ChevronDown className="size-3.5 text-subtle" />
+                <span className="min-w-0">
+                  <span className="block text-[13px] font-semibold leading-4 tracking-[-.02em] text-fg">Atlas</span>
+                  <span className="block text-[10px] leading-4 text-muted">{selectedModel.name}</span>
+                </span>
+                <ChevronDown className="ml-1 size-3.5 text-subtle transition group-hover:text-fg" />
               </button>
+
               {modelMenuOpen && (
-                <div className="absolute left-0 top-11 z-50 w-[288px] rounded-xl border border-line-strong bg-raised p-2 shadow-2xl">
-                  <p className="px-2.5 pb-2 pt-1 text-[10px] font-medium uppercase tracking-[.12em] text-subtle">
-                    Select a model
-                  </p>
-                  {MODEL_ORDER.map((id) => {
-                    const model = MODELS[id];
-                    const allowed = plan.models.includes(id);
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => {
-                          setModelMenuOpen(false);
-                          if (allowed) setModelId(id);
-                          else setUpgradeModel(id);
-                        }}
-                        className={cn(
-                          "flex w-full items-center gap-3 rounded-lg px-2.5 py-2.5 text-left transition",
-                          allowed ? "hover:bg-hover" : "opacity-45 hover:bg-hover",
-                        )}
-                      >
-                        <span className={cn(
-                          "grid size-8 place-items-center rounded-lg",
-                          modelId === id ? "bg-accent-soft text-accent" : "bg-surface text-muted",
-                        )}>
-                          {allowed ? <Sparkles className="size-4" /> : <LockKeyhole className="size-4" />}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[12px] font-medium text-fg">{model.name}</span>
-                          <span className="mt-0.5 block truncate text-[10px] text-subtle">{model.tagline}</span>
-                        </span>
-                        <span className="text-[9px] uppercase tracking-wider text-subtle">
-                          {allowed ? "Included" : "Locked"}
-                        </span>
-                      </button>
-                    );
-                  })}
-                  <div className="mt-1 border-t border-line px-2.5 pt-2 text-[10px] text-subtle">
-                    Current plan: {plan.name}
+                <>
+                  <button
+                    type="button"
+                    aria-label="Close model menu"
+                    className="fixed inset-0 z-30 cursor-default"
+                    onClick={() => setModelMenuOpen(false)}
+                  />
+                  <div role="menu" className="absolute left-0 top-[calc(100%+8px)] z-40 w-[min(320px,calc(100vw-24px))] rounded-2xl border border-line-strong bg-raised p-2 shadow-menu animate-pop">
+                    <div className="px-3 pb-2 pt-2">
+                      <p className="text-[12px] font-semibold text-fg">Choose your model</p>
+                      <p className="mt-0.5 text-[10px] text-subtle">Switch models whenever you need.</p>
+                    </div>
+                    {MODEL_ORDER.map((id) => {
+                      const model = MODELS[id];
+                      const allowed = plan.models.includes(id);
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setModelMenuOpen(false);
+                            if (allowed) setModelId(id);
+                            else setUpgradeModel(id);
+                          }}
+                          className={cn(
+                            "flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition",
+                            modelId === id ? "bg-accent-soft" : "hover:bg-hover",
+                            !allowed && "opacity-55",
+                          )}
+                        >
+                          <span className={cn(
+                            "grid size-9 shrink-0 place-items-center rounded-xl",
+                            modelId === id ? "bg-accent text-accent-fg" : "bg-surface text-muted",
+                          )}>
+                            {allowed ? <Sparkles className="size-4" /> : <LockKeyhole className="size-4" />}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-2 text-[12px] font-semibold text-fg">
+                              {model.name}
+                              {modelId === id && <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[9px] font-semibold text-accent">Active</span>}
+                            </span>
+                            <span className="mt-0.5 block text-[10px] leading-4 text-muted">{model.tagline}</span>
+                          </span>
+                          <span className="text-[9px] font-medium uppercase tracking-wide text-subtle">{allowed ? "Included" : "Upgrade"}</span>
+                        </button>
+                      );
+                    })}
+                    <div className="mt-1 border-t border-line px-3 py-2.5 text-[10px] text-subtle">
+                      Current plan: <span className="font-medium text-muted">{plan.name}</span>
+                    </div>
                   </div>
-                </div>
+                </>
               )}
             </div>
-            <span className="hidden text-[11px] text-subtle sm:block">
-              {activeId ? conversations.find((item) => item.id === activeId)?.title : "New conversation"}
-            </span>
+            {activeId && (
+              <>
+                <span className="hidden h-5 w-px bg-line sm:block" />
+                <span className="hidden max-w-[280px] truncate text-[12px] text-muted sm:block">
+                  {conversations.find((item) => item.id === activeId)?.title || "Conversation"}
+                </span>
+              </>
+            )}
           </div>
-          <div className="flex items-center gap-3 text-[10px] text-subtle">
-            <span className="hidden sm:inline">Atlas AI <span className="px-1">/</span> OpenMinde AI</span>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <div className="hidden items-center gap-1.5 rounded-full border border-line bg-raised/70 px-3 py-1.5 text-[10px] text-muted sm:flex">
+              <span className="size-1.5 rounded-full bg-success" />
+              {formatTokenCount(Math.max(0, plan.limits.fiveHourTokens - usageTokens))} tokens left
+            </div>
             <ThemeToggle />
-            <span className="h-4 w-px bg-line" />
-            <span className="hidden sm:inline">Private workspace</span>
           </div>
         </header>
 
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto flex min-h-full w-full max-w-[790px] flex-col px-5 pb-10 pt-8 sm:px-8 sm:pt-12">
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="mx-auto flex min-h-full w-full max-w-[860px] flex-col px-4 pb-8 pt-7 sm:px-8 sm:pt-10">
             {loadingThread ? (
               <div className="grid flex-1 place-items-center">
-                <span className="size-5 animate-spin rounded-full border-2 border-line border-t-accent" />
+                <div className="flex items-center gap-3 rounded-full border border-line bg-raised px-4 py-2.5 text-[12px] text-muted shadow-sm">
+                  <span className="size-3.5 animate-spin rounded-full border-2 border-line border-t-accent" />
+                  Loading conversation
+                </div>
               </div>
             ) : messages.length === 0 ? (
-              <div className="flex flex-1 flex-col justify-center pb-10">
-                <div className="mb-7 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[.17em] text-accent">
-                  <LogoMark className="size-4" />
-                  Atlas AI <span className="text-subtle">/</span> Workspace
-                </div>
-                <h1 className="max-w-[620px] text-[38px] font-semibold leading-[1.08] tracking-[-.045em] sm:text-[50px]">
-                  What are we working on?
-                </h1>
-                <p className="mt-4 max-w-[470px] text-[14px] leading-7 text-muted">
-                  Ask a question, untangle an idea, or make something useful. Start with the problem; we’ll take it from there.
-                </p>
-
-                <div className="mt-10 max-w-[620px] border-t border-line">
-                  <p className="py-3 text-[10px] font-medium uppercase tracking-[.13em] text-subtle">
-                    A few ways to start
+              <div className="flex flex-1 flex-col justify-center pb-8">
+                <div className="mx-auto w-full max-w-[720px]">
+                  <div className="mb-6 flex items-center gap-2.5">
+                    <span className="grid size-9 place-items-center rounded-xl border border-line bg-raised shadow-sm">
+                      <LogoMark className="size-5 text-accent" />
+                    </span>
+                    <div>
+                      <p className="text-[11px] font-semibold text-fg">Atlas AI</p>
+                      <p className="text-[10px] text-subtle">A workspace for ideas, questions and serious work.</p>
+                    </div>
+                  </div>
+                  <h1 className="max-w-[650px] text-[36px] font-semibold leading-[1.08] tracking-[-.055em] text-fg sm:text-[48px]">
+                    What can I help you with?
+                  </h1>
+                  <p className="mt-3 max-w-[520px] text-[14px] leading-7 text-muted">
+                    Start with a question or drop an idea into the conversation. We can work through it together.
                   </p>
-                  {[
-                    ["Understand a difficult topic", "Explain a difficult topic clearly, with a useful example."],
-                    ["Plan a project", "Help me turn this idea into a practical project plan."],
-                    ["Review some code", "Help me find the problem in this code and explain the fix."],
-                  ].map(([label, prompt]) => (
-                    <button
-                      key={label}
-                      type="button"
-                      onClick={() => {
-                        updateDraft(prompt);
-                        textareaRef.current?.focus();
-                      }}
-                      className="group flex w-full items-center gap-4 border-t border-line py-3.5 text-left transition hover:pl-1"
-                    >
-                      <span className="flex-1 text-[13px] text-muted transition group-hover:text-fg">{label}</span>
-                      <ArrowUp className="size-3.5 rotate-45 text-subtle transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent" />
-                    </button>
-                  ))}
+
+                  <div className="mt-9 grid gap-2.5 sm:grid-cols-2">
+                    {[
+                      ["Understand something", "Explain a difficult concept with a clear example."],
+                      ["Build an idea", "Turn an idea into a practical plan with clear next steps."],
+                      ["Work through code", "Help me understand, debug and improve this code."],
+                      ["Write something", "Help me structure and refine a piece of writing."],
+                    ].map(([label, prompt]) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => {
+                          updateDraft(prompt);
+                          textareaRef.current?.focus();
+                        }}
+                        className="group rounded-2xl border border-line bg-raised/75 p-4 text-left shadow-[0_1px_2px_rgb(0_0_0/.025)] transition duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:bg-raised hover:shadow-menu"
+                      >
+                        <span className="block text-[12px] font-semibold text-fg transition group-hover:text-accent">{label}</span>
+                        <span className="mt-1.5 block text-[11px] leading-5 text-muted">{prompt}</span>
+                        <span className="mt-3 flex justify-end">
+                          <ArrowUp className="size-3.5 rotate-45 text-subtle transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent" />
+                        </span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             ) : (
-              <div className="space-y-9 pb-8">
-                {messages.map((message) => (
-                  <article
-                    key={message.id}
-                    className={message.role === "user" ? "flex justify-end" : "flex items-start gap-3.5"}
-                  >
-                    {message.role === "assistant" && (
-                      <span className="mt-1 grid size-7 shrink-0 place-items-center rounded-md bg-accent-soft text-accent">
-                        <LogoMark className="size-4" />
-                      </span>
-                    )}
-                    <div className={message.role === "user"
-                      ? "max-w-[88%] rounded-2xl rounded-br-md border border-line bg-raised px-4 py-3 sm:max-w-[78%]"
-                      : "min-w-0 flex-1 pt-0.5"
-                    }>
+              <div className="mx-auto w-full max-w-[760px] space-y-9 pb-8">
+                {messages.map((message) => {
+                  const responseModel = message.model_id && message.model_id in MODELS
+                    ? MODELS[message.model_id as ModelId]
+                    : selectedModel;
+                  return (
+                    <article
+                      key={message.id}
+                      className={message.role === "user" ? "flex justify-end" : "group flex items-start gap-3 sm:gap-4"}
+                    >
                       {message.role === "assistant" ? (
-                        message.content
-                          ? <Markdown content={message.content} />
-                          : (
-                            <div className="flex items-center gap-2 py-2 text-[12px] text-subtle">
-                              <span className="flex gap-1">
-                                <i className="size-1.5 animate-pulse rounded-full bg-accent" />
-                                <i className="size-1.5 animate-pulse rounded-full bg-accent [animation-delay:150ms]" />
-                                <i className="size-1.5 animate-pulse rounded-full bg-accent [animation-delay:300ms]" />
-                              </span>
-                              Thinking
+                        <>
+                          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl border border-line bg-raised text-accent shadow-sm">
+                            <LogoMark className="size-[17px]" />
+                          </span>
+                          <div className="min-w-0 flex-1 pt-0.5">
+                            <div className="mb-2 flex items-center gap-2">
+                              <span className="text-[12px] font-semibold text-fg">Atlas</span>
+                              <span className="text-[10px] text-subtle">{responseModel.name}</span>
                             </div>
-                          )
+                            {message.content ? (
+                              <Markdown content={message.content} />
+                            ) : (
+                              <div className="flex items-center gap-2.5 py-2 text-[12px] text-muted">
+                                <span className="flex gap-1">
+                                  <i className="size-1.5 animate-pulse rounded-full bg-accent" />
+                                  <i className="size-1.5 animate-pulse rounded-full bg-accent [animation-delay:150ms]" />
+                                  <i className="size-1.5 animate-pulse rounded-full bg-accent [animation-delay:300ms]" />
+                                </span>
+                                {streaming ? "Thinking" : "Preparing response"}
+                              </div>
+                            )}
+                            {message.content && (
+                              <div className="mt-3 flex items-center gap-1 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+                                <button
+                                  type="button"
+                                  onClick={() => void copyMessage(message)}
+                                  className="inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[10px] text-subtle transition hover:bg-hover hover:text-fg"
+                                  aria-label="Copy response"
+                                >
+                                  {copiedMessageId === message.id ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
+                                  {copiedMessageId === message.id ? "Copied" : "Copy"}
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </>
                       ) : (
-                        <p className="whitespace-pre-wrap text-[13px] leading-7">{message.content}</p>
+                        <div className="max-w-[88%] rounded-[22px] rounded-br-md border border-line bg-raised px-4 py-3.5 shadow-[0_1px_2px_rgb(0_0_0/.025)] sm:max-w-[78%] sm:px-5">
+                          <p className="whitespace-pre-wrap break-words text-[14px] leading-7 text-fg">{message.content}</p>
+                        </div>
                       )}
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
             )}
 
             {error && (
-              <div role="alert" className="mb-4 rounded-lg border border-danger/30 bg-danger-soft px-3.5 py-3 text-[12px] leading-5 text-danger">
-                {error}
+              <div role="alert" className="mx-auto mb-4 flex w-full max-w-[760px] items-start gap-3 rounded-xl border border-danger/25 bg-danger-soft px-4 py-3.5 text-[12px] leading-5 text-danger">
+                <span className="min-w-0 flex-1">{error}</span>
+                <button type="button" onClick={() => setError(null)} aria-label="Dismiss error" className="grid size-6 shrink-0 place-items-center rounded-md transition hover:bg-danger/10">
+                  <X className="size-3.5" />
+                </button>
               </div>
             )}
           </div>
         </div>
 
-        <footer className="shrink-0 px-4 pb-4 pt-3 sm:px-7 sm:pb-6">
-          <div className="mx-auto max-w-[790px]">
+        <footer className="shrink-0 bg-bg px-3 pb-[max(14px,env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:pb-5">
+          <div className="mx-auto max-w-[820px]">
             <form
               onSubmit={submitMessage}
-              className="rounded-xl border border-line-strong bg-surface transition focus-within:border-accent/60"
+              className="rounded-[24px] border border-line-strong bg-raised shadow-[0_8px_32px_rgb(0_0_0/.07)] transition focus-within:border-accent/45 focus-within:shadow-[0_8px_34px_rgb(0_0_0/.09)]"
             >
               <textarea
                 ref={textareaRef}
@@ -842,31 +917,43 @@ export function ChatWorkspace({
                 onKeyDown={handleComposerKeyDown}
                 placeholder="Message Atlas"
                 aria-label="Message Atlas"
-                className="block max-h-[200px] min-h-[54px] w-full resize-none bg-transparent px-4 pb-2 pt-4 text-[13px] leading-6 outline-none placeholder:text-subtle"
+                className="block max-h-[220px] min-h-[58px] w-full resize-none bg-transparent px-5 pb-2 pt-[18px] text-[14px] leading-6 text-fg outline-none placeholder:text-subtle"
               />
-              <div className="flex items-center justify-between px-3 pb-2.5">
-                <span className="flex min-w-0 items-center gap-2 text-[10px] text-subtle">
-                  <span className="rounded border border-line px-2 py-1">{selectedModel.name}</span>
-                  <span className="hidden sm:inline">Enter to send · Shift + Enter for a new line</span>
-                </span>
-                {streaming ? (
+              <div className="flex items-center justify-between gap-3 px-3 pb-3">
+                <div className="flex min-w-0 items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => abortRef.current?.abort()}
-                    className="h-8 rounded-lg border border-line-strong px-3 text-[11px] font-medium text-muted transition hover:bg-hover hover:text-fg"
+                    onClick={() => setModelMenuOpen((open) => !open)}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface/70 px-2.5 text-[10px] font-medium text-muted transition hover:bg-hover hover:text-fg"
+                    aria-label="Change model"
                   >
-                    Stop
+                    <Sparkles className="size-3 text-accent" />
+                    {selectedModel.name}
+                    <ChevronDown className="size-3 text-subtle" />
                   </button>
-                ) : (
-                  <button
-                    type="submit"
-                    disabled={!draft.trim()}
-                    aria-label="Send message"
-                    className="grid size-8 place-items-center rounded-lg bg-accent text-accent-fg transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-30"
-                  >
-                    <ArrowUp className="size-4" />
-                  </button>
-                )}
+                  <span className="hidden text-[10px] text-subtle sm:inline">Shift + Enter for a new line</span>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {streaming ? (
+                    <button
+                      type="button"
+                      onClick={() => abortRef.current?.abort()}
+                      className="inline-flex h-9 items-center gap-2 rounded-full border border-line-strong bg-surface px-3.5 text-[11px] font-semibold text-fg transition hover:bg-hover"
+                    >
+                      <span className="size-2 rounded-[2px] bg-current" />
+                      Stop
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={!draft.trim()}
+                      aria-label="Send message"
+                      className="grid size-9 place-items-center rounded-full bg-accent text-accent-fg shadow-sm transition hover:scale-[1.04] hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:scale-100"
+                    >
+                      <ArrowUp className="size-4" />
+                    </button>
+                  )}
+                </div>
               </div>
             </form>
             <p className="mt-2.5 text-center text-[10px] text-subtle">
@@ -878,27 +965,29 @@ export function ChatWorkspace({
 
       {upgradeModel && (
         <div
-          className="fixed inset-0 z-[70] grid place-items-center bg-black/65 px-4 py-8"
+          className="fixed inset-0 z-[70] grid place-items-center bg-black/45 px-4 py-8 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="upgrade-title"
           onClick={() => setUpgradeModel(null)}
         >
           <div
-            className="w-full max-w-[380px] rounded-xl border border-line-strong bg-raised p-6 shadow-2xl"
+            className="w-full max-w-[390px] rounded-2xl border border-line-strong bg-raised p-6 shadow-frame"
             onClick={(event) => event.stopPropagation()}
           >
             <button
               type="button"
               onClick={() => setUpgradeModel(null)}
-              className="float-right grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-fg"
+              className="float-right grid size-8 place-items-center rounded-lg text-muted transition hover:bg-hover hover:text-fg"
               aria-label="Close"
             >
               <X className="size-4" />
             </button>
-            <LockKeyhole className="size-5 text-accent" />
-            <p className="mt-5 text-[10px] font-medium uppercase tracking-[.14em] text-accent">Plan required</p>
-            <h2 id="upgrade-title" className="mt-2 text-[21px] font-semibold tracking-tight">
+            <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent">
+              <LockKeyhole className="size-5" />
+            </span>
+            <p className="mt-5 text-[10px] font-semibold uppercase tracking-[.14em] text-accent">Plan required</p>
+            <h2 id="upgrade-title" className="mt-2 text-[22px] font-semibold tracking-[-.04em]">
               Unlock {MODELS[upgradeModel].name}
             </h2>
             <p className="mt-2 text-[13px] leading-6 text-muted">
@@ -906,16 +995,16 @@ export function ChatWorkspace({
             </p>
             <Link
               href="/pricing"
-              className="mt-6 flex h-10 items-center justify-center rounded-lg bg-accent px-4 text-[12px] font-semibold text-accent-fg transition hover:brightness-110"
+              className="mt-6 flex h-11 items-center justify-center rounded-xl bg-accent px-4 text-[12px] font-semibold text-accent-fg transition hover:bg-accent-hover"
             >
               Compare plans
             </Link>
             <button
               type="button"
               onClick={() => setUpgradeModel(null)}
-              className="mt-2 w-full rounded-lg py-2 text-[11px] text-muted hover:text-fg"
+              className="mt-2 w-full rounded-lg py-2.5 text-[11px] text-muted transition hover:text-fg"
             >
-              Close
+              Maybe later
             </button>
           </div>
         </div>
