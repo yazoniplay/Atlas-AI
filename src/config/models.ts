@@ -1,9 +1,8 @@
 /**
  * Atlas model lineup, routed directly through Groq.
  *
- * Zeus and Poseidon are two response profiles over GPT-OSS 20B, not two
- * separate foundation models: Zeus uses more reasoning and Poseidon prioritizes
- * short, fast replies. This keeps both free tiers on the same low-cost model.
+ * Zeus and Poseidon use separate Groq-hosted foundation models:
+ * Zeus uses GPT-OSS 120B; Poseidon uses GPT-OSS 20B.
  */
 
 export const MODEL_IDS = ["prime", "titan", "zeus", "poseidon"] as const;
@@ -19,6 +18,7 @@ export interface ModelConfig {
   reasoningEffort: ReasoningEffort;
   maxOutputTokens: number;
   temperature: number;
+  supportsResearch: boolean;
 }
 
 export const MODELS: Record<ModelId, ModelConfig> = {
@@ -31,26 +31,29 @@ export const MODELS: Record<ModelId, ModelConfig> = {
     reasoningEffort: "high",
     maxOutputTokens: 8192,
     temperature: 1,
+    supportsResearch: false,
   },
   titan: {
     id: "titan",
     name: "Titan",
     tagline: "Strong all-rounder for real work",
     description: "A powerful general-purpose model for research, long-form writing and nuanced synthesis.",
-    groqModel: "openai/gpt-oss-120b",
+    groqModel: "qwen/qwen3.8-27b",
     reasoningEffort: "medium",
     maxOutputTokens: 8192,
     temperature: 0.7,
+    supportsResearch: false,
   },
   zeus: {
     id: "zeus",
     name: "Zeus",
     tagline: "Quick, capable, free",
     description: "A balanced GPT-OSS 20B profile for brainstorming, drafting and rapid problem-solving.",
-    groqModel: "openai/gpt-oss-20b",
+    groqModel: "openai/gpt-oss-120b",
     reasoningEffort: "high",
-    maxOutputTokens: 4096,
+    maxOutputTokens: 8192,
     temperature: 0.7,
+    supportsResearch: true,
   },
   poseidon: {
     id: "poseidon",
@@ -59,8 +62,9 @@ export const MODELS: Record<ModelId, ModelConfig> = {
     description: "A lightweight GPT-OSS 20B profile with lower reasoning effort and shorter answers.",
     groqModel: "openai/gpt-oss-20b",
     reasoningEffort: "low",
-    maxOutputTokens: 2048,
+    maxOutputTokens: 4096,
     temperature: 0.7,
+    supportsResearch: true,
   },
 };
 
