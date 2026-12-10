@@ -230,13 +230,13 @@ body {
   transition-timing-function: var(--motion-ease);
 }
 :where(button:not(:disabled)) {
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform, filter;
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, translate, scale, filter;
   transition-duration: 220ms;
   transition-timing-function: var(--motion-ease);
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :where(button:not(:disabled)):hover { transform: translateY(-1px); }
-  :where(button:not(:disabled)):active { transform: translateY(0) scale(.965); transition-duration: 90ms; }
+  :where(button:not(:disabled)):hover { translate: 0 -1px; }
+  :where(button:not(:disabled)):active { translate: 0 0; scale: .965; transition-duration: 90ms; }
   :where(a):not(.prose-chat a):hover { text-decoration-thickness: 1.5px; }
 }
 :where(input, textarea, select) {
@@ -250,6 +250,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :where(button:not(:disabled)):hover,
+  :where(button:not(:disabled)):active { translate: none !important; scale: 1 !important; }
   .atlas-motion-page,
   .atlas-stagger > *,
   .atlas-message-enter,
