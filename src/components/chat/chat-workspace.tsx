@@ -25,6 +25,8 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
   Plus,
   Search,
@@ -168,6 +170,7 @@ export function ChatWorkspace({
   const [streaming, setStreaming] = useState(false);
   const [loadingThread, setLoadingThread] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [upgradeModel, setUpgradeModel] = useState<ModelId | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -495,12 +498,22 @@ export function ChatWorkspace({
 
       <aside
         className={cn(
-          "atlas-sidebar fixed inset-y-0 left-0 z-50 flex w-[286px] shrink-0 flex-col border-r border-line bg-surface transition-transform duration-200 md:relative md:z-10 md:translate-x-0",
+          "atlas-sidebar fixed inset-y-0 left-0 z-50 flex w-[286px] shrink-0 flex-col border-r border-line bg-surface transition-[width,transform] duration-200 md:relative md:z-10 md:translate-x-0",
+          sidebarCollapsed ? "md:w-[72px]" : "md:w-[286px]",
           sidebarOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        <div className="flex h-[64px] shrink-0 items-center justify-between border-b border-line/80 px-5">
-          <Wordmark />
+        <div className={cn("flex h-[64px] shrink-0 items-center border-b border-line/80", sidebarCollapsed ? "justify-center px-2" : "justify-between px-5")}>
+          {sidebarCollapsed ? <LogoMark className="size-7 text-accent" /> : <Wordmark />}
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((value) => !value)}
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className={cn("hidden size-8 place-items-center rounded-lg text-muted transition hover:bg-hover hover:text-fg md:grid", sidebarCollapsed && "absolute right-[-13px] top-5 z-20 rounded-full border border-line bg-raised shadow-sm")}
+          >
+            {sidebarCollapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+          </button>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
@@ -511,43 +524,42 @@ export function ChatWorkspace({
           </button>
         </div>
 
-        <div className="space-y-1 px-3 pb-5 pt-4">
+        <div className={cn("space-y-1 pb-5 pt-4", sidebarCollapsed ? "px-2" : "px-3")}>
           <button
             type="button"
             onClick={startNewChat}
-            className="group flex h-11 w-full items-center gap-3 rounded-xl border border-line-strong bg-raised px-3.5 text-left text-[13px] font-medium text-fg shadow-sm transition hover:border-accent/40 hover:bg-hover"
+            className={cn("group flex h-11 w-full items-center rounded-xl border border-line-strong bg-raised text-left text-[13px] font-medium text-fg shadow-sm transition hover:border-accent/40 hover:bg-hover", sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3.5")}
           >
             <span className="grid size-7 place-items-center rounded-lg bg-accent text-accent-fg transition group-hover:scale-105">
               <Plus className="size-4" />
             </span>
-            New chat
-            <kbd className="ml-auto rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-normal text-subtle">⌘ K</kbd>
+            {!sidebarCollapsed && <>New chat<kbd className="ml-auto rounded-md border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] font-normal text-subtle">⌘ K</kbd></>}
           </button>
           <Link
             href="/pricing"
-            className="flex h-10 items-center gap-3 rounded-xl px-3.5 text-[12px] text-muted transition hover:bg-hover hover:text-fg"
+            className={cn("flex h-10 items-center rounded-xl text-[12px] text-muted transition hover:bg-hover hover:text-fg", sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3.5")}
           >
             <Sparkles className="size-4" />
-            Explore models & plans
+            {!sidebarCollapsed && "Explore models & plans"}
           </Link>
         </div>
 
-        <div className="flex items-center justify-between px-5 pb-2.5">
+        {!sidebarCollapsed && <div className="flex items-center justify-between px-5 pb-2.5">
           <span className="text-[11px] font-semibold tracking-[-.01em] text-muted">Your chats</span>
           <span className="rounded-full bg-hover px-2 py-0.5 font-mono text-[10px] tabular-nums text-subtle">{visibleConversations.length}</span>
-        </div>
+        </div>}
 
-        <div className="px-3 pb-3">
-          <div className="flex h-10 items-center gap-2.5 rounded-xl border border-line bg-bg/70 px-3 text-muted transition focus-within:border-line-strong focus-within:bg-raised">
+        <div className={cn("pb-3", sidebarCollapsed ? "px-2" : "px-3")}>
+          <div className={cn("flex h-10 items-center rounded-xl border border-line bg-bg/70 text-muted transition focus-within:border-line-strong focus-within:bg-raised", sidebarCollapsed ? "justify-center px-0" : "gap-2.5 px-3")}>
             <Search className="size-3.5 shrink-0 text-subtle" />
-            <input
+            {!sidebarCollapsed && <input
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
               placeholder="Search chats"
               aria-label="Search conversations"
               className="min-w-0 flex-1 bg-transparent text-[12px] text-fg outline-none placeholder:text-subtle"
             />
-            {searchText && (
+            {searchText && !sidebarCollapsed && (
               <button
                 type="button"
                 onClick={() => setSearchText("")}
@@ -557,10 +569,11 @@ export function ChatWorkspace({
                 <X className="size-3" />
               </button>
             )}
+            {sidebarCollapsed && <button type="button" onClick={() => setSidebarCollapsed(false)} aria-label="Expand sidebar to search chats" title="Search chats" className="absolute inset-0" />}
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4 pt-1">
+        <div className={cn("min-h-0 flex-1 overflow-y-auto pb-4 pt-1", sidebarCollapsed ? "px-2" : "px-2.5")}>
           {grouped.length === 0 ? (
             <div className="mx-1 rounded-xl border border-dashed border-line px-3 py-5 text-center">
               <MessageSquare className="mx-auto size-4 text-subtle" />
@@ -570,12 +583,13 @@ export function ChatWorkspace({
           ) : (
             grouped.map((group) => (
               <section key={group.label} className="mb-5">
-                <p className="px-3 pb-1.5 pt-1 text-[10px] font-semibold text-subtle">{group.label}</p>
+                {!sidebarCollapsed && <p className="px-3 pb-1.5 pt-1 text-[10px] font-semibold text-subtle">{group.label}</p>}
                 {group.items.map((conversation) => (
                   <div
                     key={conversation.id}
                     className={cn(
                       "group relative mb-0.5 flex min-w-0 items-center rounded-xl transition",
+                      sidebarCollapsed && "justify-center",
                       activeId === conversation.id ? "bg-hover" : "hover:bg-hover/70",
                     )}
                   >
@@ -606,16 +620,17 @@ export function ChatWorkspace({
                         <button
                           type="button"
                           onClick={() => void openConversation(conversation)}
-                          className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2.5 text-left"
+                          className={cn("flex min-w-0 flex-1 items-center py-2.5 text-left", sidebarCollapsed ? "justify-center px-0" : "gap-2.5 px-3")}
                         >
-                          <MessageSquare className={cn("size-3.5 shrink-0", activeId === conversation.id ? "text-accent" : "text-subtle")} />
-                          <span className="truncate text-[12px] text-fg">{conversation.title}</span>
+                          <MessageSquare title={conversation.title} className={cn("size-3.5 shrink-0", activeId === conversation.id ? "text-accent" : "text-subtle")} />
+                          {!sidebarCollapsed && <span className="truncate text-[12px] text-fg">{conversation.title}</span>}
                         </button>
                         <button
                           type="button"
                           onClick={() => setMenuId(menuId === conversation.id ? null : conversation.id)}
                           className={cn(
                             "mr-1 grid size-7 shrink-0 place-items-center rounded-lg text-subtle transition hover:bg-raised hover:text-fg",
+                            sidebarCollapsed && "hidden",
                             menuId === conversation.id ? "visible" : "invisible group-hover:visible focus:visible",
                           )}
                           aria-label="Conversation actions"
@@ -653,8 +668,8 @@ export function ChatWorkspace({
           )}
         </div>
 
-        <div className="shrink-0 border-t border-line/80 p-3">
-          <div className="mb-3 rounded-xl border border-line bg-raised/75 px-3.5 py-3">
+        <div className={cn("shrink-0 border-t border-line/80", sidebarCollapsed ? "p-2" : "p-3")}>
+          {!sidebarCollapsed && <div className="mb-3 rounded-xl border border-line bg-raised/75 px-3.5 py-3">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] font-semibold text-fg">{plan.name}</p>
@@ -673,17 +688,17 @@ export function ChatWorkspace({
               <span>{formatTokenCount(plan.limits.fiveHourTokens)} total</span>
             </div>
             <p className="mt-1.5 text-[10px] text-subtle">{formatTokenCount(plan.limits.contextTokens)} context window</p>
-          </div>
+          </div>}
 
-          <div className="flex items-center gap-2 rounded-xl px-1 py-1">
+          <div className={cn("flex items-center gap-2 rounded-xl py-1", sidebarCollapsed ? "flex-col justify-center px-0" : "px-1")}>
             <div className="grid size-9 shrink-0 place-items-center rounded-full border border-line bg-raised text-[11px] font-semibold text-fg">
               {(userEmail || "A").slice(0, 1).toUpperCase()}
             </div>
-            <div className="min-w-0 flex-1">
+            {!sidebarCollapsed && <div className="min-w-0 flex-1">
               <p className="truncate text-[11px] font-semibold text-fg">{userEmail || "Your account"}</p>
               <p className="mt-0.5 text-[10px] text-subtle">{plan.name}</p>
-            </div>
-            <ThemeToggle />
+            </div>}
+            {!sidebarCollapsed && <ThemeToggle />}
             <form action="/auth/signout" method="post">
               <button
                 type="submit"
@@ -701,6 +716,15 @@ export function ChatWorkspace({
       <main className="flex min-w-0 flex-1 flex-col bg-bg">
         <header className="relative z-20 flex h-[62px] shrink-0 items-center justify-between border-b border-line/70 bg-bg/95 px-3 backdrop-blur-xl sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((value) => !value)}
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="hidden size-9 shrink-0 place-items-center rounded-xl text-muted transition hover:bg-hover hover:text-fg md:grid"
+            >
+              {sidebarCollapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+            </button>
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
@@ -812,30 +836,24 @@ export function ChatWorkspace({
                 </div>
               </div>
             ) : messages.length === 0 ? (
-              <div className="flex flex-1 flex-col justify-center pb-8">
-                <div className="mx-auto w-full max-w-[720px]">
-                  <div className="mb-6 flex items-center gap-2.5">
-                    <span className="grid size-9 place-items-center rounded-xl border border-line bg-raised shadow-sm">
-                      <LogoMark className="size-5 text-accent" />
+              <div className="flex flex-1 flex-col justify-center pb-10">
+                <div className="mx-auto w-full max-w-[680px]">
+                  <div className="mb-5 flex justify-center">
+                    <span className="grid size-11 place-items-center rounded-2xl border border-line bg-raised text-accent shadow-sm">
+                      <LogoMark className="size-6" />
                     </span>
-                    <div>
-                      <p className="text-[11px] font-semibold text-fg">Atlas AI</p>
-                      <p className="text-[10px] text-subtle">A workspace for ideas, questions and serious work.</p>
-                    </div>
                   </div>
-                  <h1 className="max-w-[650px] text-[36px] font-semibold leading-[1.08] tracking-[-.055em] text-fg sm:text-[48px]">
-                    What can I help you with?
+                  <h1 className="text-center text-[30px] font-semibold leading-tight tracking-[-.055em] text-fg sm:text-[40px]">
+                    What can I help with?
                   </h1>
-                  <p className="mt-3 max-w-[520px] text-[14px] leading-7 text-muted">
-                    Start with a question or drop an idea into the conversation. We can work through it together.
+                  <p className="mt-2 text-center text-[13px] text-muted">
+                    Ask anything, explore an idea, or get something done.
                   </p>
-
-                  <div className="mt-9 grid gap-2.5 sm:grid-cols-2">
+                  <div className="mt-7 flex flex-wrap items-center justify-center gap-2">
                     {[
-                      ["Understand something", "Explain a difficult concept with a clear example."],
-                      ["Build an idea", "Turn an idea into a practical plan with clear next steps."],
-                      ["Work through code", "Help me understand, debug and improve this code."],
-                      ["Write something", "Help me structure and refine a piece of writing."],
+                      ["Explain a concept", "Explain a difficult concept with a clear example."],
+                      ["Help me code", "Help me understand, debug and improve this code."],
+                      ["Plan a project", "Turn an idea into a practical plan with clear next steps."],
                     ].map(([label, prompt]) => (
                       <button
                         key={label}
@@ -844,13 +862,9 @@ export function ChatWorkspace({
                           updateDraft(prompt);
                           textareaRef.current?.focus();
                         }}
-                        className="group rounded-2xl border border-line bg-raised/75 p-4 text-left shadow-[0_1px_2px_rgb(0_0_0/.025)] transition duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:bg-raised hover:shadow-menu"
+                        className="rounded-full border border-line bg-raised px-3.5 py-2 text-[11px] font-medium text-muted transition hover:border-line-strong hover:bg-hover hover:text-fg"
                       >
-                        <span className="block text-[12px] font-semibold text-fg transition group-hover:text-accent">{label}</span>
-                        <span className="mt-1.5 block text-[11px] leading-5 text-muted">{prompt}</span>
-                        <span className="mt-3 flex justify-end">
-                          <ArrowUp className="size-3.5 rotate-45 text-subtle transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent" />
-                        </span>
+                        {label}
                       </button>
                     ))}
                   </div>
