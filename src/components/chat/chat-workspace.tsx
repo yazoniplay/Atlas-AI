@@ -31,7 +31,9 @@ import {
   Pencil,
   Plus,
   Search,
-  Sparkles,
+  BrainCircuit,
+  Cpu,
+  Layers3,
   Trash2,
   X,
 } from "lucide-react";
@@ -585,7 +587,7 @@ export function ChatWorkspace({
             href="/pricing"
             className={cn("flex h-10 items-center rounded-xl text-[12px] text-muted transition hover:bg-hover hover:text-fg", sidebarCollapsed ? "justify-center px-0" : "gap-3 px-3.5")}
           >
-            <Sparkles className="size-4" />
+            <Layers3 className="size-4" />
             {!sidebarCollapsed && "Explore models & plans"}
           </Link>
         </div>
@@ -837,7 +839,7 @@ export function ChatWorkspace({
                             "grid size-9 shrink-0 place-items-center rounded-xl",
                             modelId === id ? "bg-accent text-accent-fg" : "bg-surface text-muted",
                           )}>
-                            {allowed ? <Sparkles className="size-4" /> : <LockKeyhole className="size-4" />}
+                            {allowed ? <Cpu className="size-4" /> : <LockKeyhole className="size-4" />}
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-2 text-[12px] font-semibold text-fg">
@@ -1059,7 +1061,7 @@ export function ChatWorkspace({
               <div className="flex items-center justify-between gap-3 px-3 pb-3">
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface/70 px-2.5 text-[10px] font-medium text-muted">
-                    <Sparkles className="size-3 text-accent" />
+                    <Cpu className="size-3 text-accent" />
                     {selectedModel.name}
                   </span>
                   <div className="relative">
@@ -1072,7 +1074,7 @@ export function ChatWorkspace({
                       title={"Reasoning effort: " + reasoningEffort}
                       className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface/70 px-2.5 text-[10px] font-medium text-muted transition hover:border-line-strong hover:text-fg disabled:opacity-50"
                     >
-                      <Sparkles className="size-3.5 text-accent" />
+                      <BrainCircuit className="size-3.5 text-accent" />
                       <span className="hidden sm:inline">Reasoning</span>
                       <span className="font-semibold capitalize text-fg">{reasoningEffort}</span>
                       <ChevronDown className="size-3 text-subtle" />
@@ -1109,7 +1111,7 @@ export function ChatWorkspace({
                                 "grid size-7 shrink-0 place-items-center rounded-lg",
                                 reasoningEffort === option.id ? "bg-accent text-accent-fg" : "bg-surface text-muted",
                               )}>
-                                {reasoningEffort === option.id ? <Check className="size-3.5" /> : <Sparkles className="size-3.5" />}
+                                {reasoningEffort === option.id ? <Check className="size-3.5" /> : <BrainCircuit className="size-3.5" />}
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-[11px] font-semibold text-fg">{option.label}</span>
