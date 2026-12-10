@@ -60,8 +60,9 @@ export async function createPublicRepositoryAgent(input: string): Promise<Public
   const { owner, repo } = parsePublicRepository(input);
   const api = "https://api.github.com/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repo);
   const details = await githubJson<GitHubRepo>(api);
-  const branch = details.default_branch;
-  if (!branch) throw new Error("Atlas couldn't determine this repository's default branch.");
+  const defaultBranch = details.default_branch;
+  if (typeof defaultBranch !== "string" || !defaultBranch) throw new Error("Atlas couldn't determine this repository's default branch.");
+  const branch: string = defaultBranch;
   const tree = await githubJson<GitHubTree>(api + "/git/trees/" + encodeURIComponent(branch) + "?recursive=1");
   const entries = (tree.tree ?? []).filter((entry) => entry.type === "blob");
   const files = entries.filter((entry) => TEXT_FILE.test(entry.path) && (entry.size ?? 0) <= MAX_FILE_BYTES);
