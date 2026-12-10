@@ -68,6 +68,15 @@ export async function createPublicRepositoryAgent(input: string): Promise<Public
   const byPath = new Map(files.map((entry) => [entry.path, entry]));
   const label = details.full_name ?? owner + "/" + repo;
 
+  async function readRawFile(path: string): Promise<string> {
+    const rawUrl = "https://raw.githubusercontent.com/" + encodeURIComponent(owner) + "/" +
+      encodeURIComponent(repo) + "/" + branch.split("/").map(encodeURIComponent).join("/") + "/" +
+      path.split("/").map(encodeURIComponent).join("/");
+    const response = await fetch(rawUrl, { cache: "no-store", signal: AbortSignal.timeout(8_000) });
+    if (!response.ok) throw new Error("GitHub couldn't read " + path + " (HTTP " + response.status + ").");
+    return (await response.text()).slice(0, 12_000);
+  }
+
   async function readFile(path: string): Promise<string> {
     const entry = byPath.get(path);
     if (!entry) return "File not available. It may be binary, too large, or absent from the repository tree.";
@@ -159,7 +168,7 @@ export async function createPublicRepositoryAgent(input: string): Promise<Public
         let budget = MAX_TOOL_OUTPUT_CHARS;
         for (const entry of candidates) {
           if (budget <= 0) break;
-          const source = await readFile(entry.path);
+          const source = await readRawFile(entry.path);
           const index = source.toLowerCase().indexOf(query.toLowerCase());
           if (index < 0) continue;
           const excerpt = source.slice(Math.max(0, index - 350), Math.min(source.length, index + query.length + 650));
