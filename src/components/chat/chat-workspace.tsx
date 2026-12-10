@@ -500,7 +500,7 @@ export function ChatWorkspace({
         className={cn(
           "atlas-sidebar fixed inset-y-0 left-0 z-50 flex w-[286px] shrink-0 flex-col border-r border-line bg-surface transition-[width,transform] duration-200 md:relative md:z-10 md:translate-x-0",
           sidebarCollapsed ? "md:w-[72px]" : "md:w-[286px]",
-          sidebarOpen ? "translate-x-0" : "-translate-x-full",
+          sidebarOpen ? "translate-x-0 atlas-sidebar-open" : "-translate-x-full",
         )}
       >
         <div className={cn("flex h-[64px] shrink-0 items-center border-b border-line/80", sidebarCollapsed ? "justify-center px-2" : "justify-between px-5")}>
