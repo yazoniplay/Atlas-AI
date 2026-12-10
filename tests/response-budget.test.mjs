@@ -41,6 +41,36 @@ test("allocates a larger ceiling to long coding implementations", () => {
   }), 7_168);
 });
 
+
+test("allocates the full coding output ceiling to a substantial game build", () => {
+  assert.equal(getOutputTokenBudget({
+    ...base,
+    availableContextTokens: 9_000,
+    prompt: "Build a polished pixel-art racing game with AI opponents and split-screen multiplayer.",
+    mode: "coding",
+    reasoningEffort: "low",
+  }), 8_192);
+});
+
+test("allocates the full coding output ceiling to a substantial app implementation", () => {
+  assert.equal(getOutputTokenBudget({
+    ...base,
+    availableContextTokens: 9_000,
+    prompt: "Create a complete interactive dashboard with charts, filters, and responsive layouts.",
+    mode: "coding",
+    reasoningEffort: "medium",
+  }), 8_192);
+});
+
+test("does not inflate output for constrained coding requests", () => {
+  assert.equal(getOutputTokenBudget({
+    ...base,
+    prompt: "Briefly explain how to fix this TypeScript error.",
+    mode: "coding",
+    reasoningEffort: "low",
+  }), 3_072);
+});
+
 test("preserves explicit concise and exact-length constraints", () => {
   assert.equal(getOutputTokenBudget({
     ...base,
