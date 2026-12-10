@@ -70,13 +70,24 @@ async function releaseUserUsage(admin: ReturnType<typeof createAdminClient>, eve
 }
 
 function getProviderErrorMessage(error: unknown): string {
-  if (error instanceof OpenAI.APIError && error.status === 429) {
-    return "Atlas is receiving too many requests right now. Please try again shortly.";
+  if (error instanceof OpenAI.APIError) {
+    if (error.status === 401 || error.status === 403) {
+      return "Atlas's model provider rejected the server credentials. The Atlas team needs to check the Groq API key.";
+    }
+    if (error.status === 404) {
+      return "The selected AI model is currently unavailable. Try another model while Atlas is being fixed.";
+    }
+    if (error.status === 400) {
+      return "The selected model rejected this request. Try another model or turn off Research Mode.";
+    }
+    if (error.status === 429) {
+      return "The AI provider is rate-limiting requests right now. Please try again shortly.";
+    }
+    if (error.status >= 500) {
+      return "The AI provider is temporarily unavailable. Please try again shortly.";
+    }
   }
-  if (error instanceof OpenAI.APIError && error.status >= 500) {
-    return "Atlas is temporarily unavailable. Please try again shortly.";
-  }
-  return "Atlas couldn't complete that response. Please try again.";
+  return "Atlas hit an internal error while generating this response. Please try again.";
 }
 
 export async function POST(request: Request) {
@@ -500,6 +511,27 @@ export async function POST(request: Request) {
         );
         send("done", { usedTokens: updatedUsageTokens, promptTokens, completionTokens: billedCompletionTokens });
       } catch (caught) {
+        // Keep provider diagnostics server-side; never expose keys or raw request bodies.
+        if (caught instanceof OpenAI.APIError) {
+          console.error("[atlas-chat] provider request failed", {
+            modelId,
+            providerModel: model.groqModel,
+            mode,
+            status: caught.status,
+            code: caught.code,
+            type: caught.type,
+            requestId: caught.request_id,
+            message: caught.message,
+          });
+        } else {
+          console.error("[atlas-chat] response generation failed", {
+            modelId,
+            providerModel: model.groqModel,
+            mode,
+            errorName: caught instanceof Error ? caught.name : "UnknownError",
+            message: caught instanceof Error ? caught.message : String(caught),
+          });
+        }
         const message = getProviderErrorMessage(caught);
         if (assistantText) {
           await admin.from("messages").insert({
