@@ -304,70 +304,84 @@ export async function POST(request: Request) {
       });
       try {
         if (repositoryAgent) {
-          const agentMessages: ChatCompletionMessageParam[] = [
-            ...messages,
-            {
-              role: "system",
-              content: "You are a repository inspection agent. Use the available tools to inspect actual source files before drawing conclusions. Prefer a narrow file listing, then read the relevant files. Search when locating a symbol or error. You may make at most four tool calls. Base every repository-specific claim on retrieved content. Your access is read-only; return proposed patches or exact changes for the user to apply, never claim to have edited the repository.",
-            },
-          ];
+          const agentMessages: ChatCompletionMessageParam[] = [...messages];
           let agentPromptTokens = 0;
           let agentCompletionTokens = 0;
           let toolCallsUsed = 0;
+          let reachedToolLimit = false;
+          const maxToolCalls = 4;
+          const maxToolRounds = 2;
 
-          for (let step = 0; step < 4; step += 1) {
+          for (let round = 0; round < maxToolRounds; round += 1) {
             const result = await groq.chat.completions.create({
               model: model.groqModel,
               messages: agentMessages,
               tools: repositoryAgent.tools,
               tool_choice: "auto",
-              max_completion_tokens: Math.min(384, outputTokenBudget),
+              max_completion_tokens: 768,
               temperature: 0,
               reasoning_effort: model.reasoningEffort,
             });
-            agentPromptTokens += result.usage?.prompt_tokens ?? 0;
+            agentPromptTokens += result.usage?.prompt_tokens ?? estimateTokens(JSON.stringify(agentMessages));
             agentCompletionTokens += result.usage?.completion_tokens ?? 0;
             const assistantMessage = result.choices[0]?.message;
             if (!assistantMessage) throw new Error("The coding agent returned an empty response.");
-            agentMessages.push(assistantMessage as ChatCompletionMessageParam);
+
             const calls = assistantMessage.tool_calls ?? [];
             if (calls.length === 0) {
               assistantText = assistantMessage.content ?? "";
               break;
             }
 
+            agentMessages.push(assistantMessage as ChatCompletionMessageParam);
             for (const call of calls) {
-              if (toolCallsUsed >= 4) break;
               if (call.type !== "function") continue;
+              if (toolCallsUsed >= maxToolCalls) {
+                reachedToolLimit = true;
+                agentMessages.push({
+                  role: "tool",
+                  tool_call_id: call.id,
+                  content: "Tool-call limit reached. Continue using the evidence already collected and provide a careful answer. Do not claim that additional files were inspected.",
+                });
+                continue;
+              }
+
               const toolResult = await repositoryAgent.execute(call.function.name, call.function.arguments);
               agentMessages.push({
                 role: "tool",
                 tool_call_id: call.id,
-                content: toolResult,
+                content: toolResult.slice(0, 9_000),
               });
               toolCallsUsed += 1;
             }
-            if (toolCallsUsed >= 4) break;
+
+            if (reachedToolLimit) break;
           }
 
-          if (!assistantText) {
+          if (!assistantText.trim()) {
             const finalResult = await groq.chat.completions.create({
               model: model.groqModel,
-              messages: agentMessages,
+              messages: [
+                ...agentMessages,
+                {
+                  role: "system",
+                  content: "Tool inspection is complete. Do not call tools. Give the best answer supported by the repository evidence already retrieved. State any remaining uncertainty explicitly.",
+                },
+              ],
               max_completion_tokens: outputTokenBudget,
               temperature: model.temperature,
               reasoning_effort: model.reasoningEffort,
             });
-            agentPromptTokens += finalResult.usage?.prompt_tokens ?? 0;
+            agentPromptTokens += finalResult.usage?.prompt_tokens ?? estimateTokens(JSON.stringify(agentMessages));
             agentCompletionTokens += finalResult.usage?.completion_tokens ?? 0;
             assistantText = finalResult.choices[0]?.message?.content ?? "";
           }
 
           if (!assistantText.trim()) throw new Error("Atlas couldn't produce a final answer from the repository inspection.");
           promptTokens = Math.max(promptTokens, agentPromptTokens);
-          completionTokens = agentCompletionTokens || estimateTokens(assistantText);
+          completionTokens = Math.max(agentCompletionTokens, estimateTokens(assistantText));
           send("delta", { text: assistantText });
-        } else {
+        } else {else {
           const stream = await groq.chat.completions.create({
             model: model.groqModel,
             messages,
