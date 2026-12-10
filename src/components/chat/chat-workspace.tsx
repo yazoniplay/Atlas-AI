@@ -249,6 +249,8 @@ export function ChatWorkspace({
   }
 
   function startNewChat() {
+    shouldAutoScrollRef.current = true;
+    setShowScrollToBottom(false);
     abortRef.current?.abort();
     abortRef.current = null;
     setStreaming(false);
@@ -262,6 +264,8 @@ export function ChatWorkspace({
   }
 
   async function openConversation(conversation: Conversation) {
+    shouldAutoScrollRef.current = true;
+    setShowScrollToBottom(false);
     abortRef.current?.abort();
     setActiveId(conversation.id);
     setModelId((conversation.model_id in MODELS ? conversation.model_id : "zeus") as ModelId);
@@ -924,7 +928,7 @@ export function ChatWorkspace({
             <button
               type="button"
               onClick={jumpToLatest}
-              className="sticky bottom-4 left-1/2 z-10 mx-auto -mt-2 flex h-9 -translate-x-1/2 items-center gap-2 rounded-full border border-line-strong bg-raised px-3.5 text-[11px] font-semibold text-fg shadow-menu transition hover:bg-hover"
+              className="absolute bottom-4 left-1/2 z-10 flex h-9 -translate-x-1/2 items-center gap-2 rounded-full border border-line-strong bg-raised px-3.5 text-[11px] font-semibold text-fg shadow-menu transition hover:bg-hover"
             >
               <ArrowUp className="size-3.5 rotate-180" />
               Jump to latest
