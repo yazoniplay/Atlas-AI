@@ -20,6 +20,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Code2,
   Ellipsis,
   LockKeyhole,
   LogOut,
@@ -165,6 +166,7 @@ export function ChatWorkspace({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [modelId, setModelId] = useState<ModelId>("zeus");
+  const [mode, setMode] = useState<"general" | "coding">("general");
   const [draft, setDraft] = useState("");
   const [usageTokens, setUsageTokens] = useState(initialUsageTokens);
   const [streaming, setStreaming] = useState(false);
@@ -358,7 +360,7 @@ export function ChatWorkspace({
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ conversationId: activeId, modelId, prompt }),
+        body: JSON.stringify({ conversationId: activeId, modelId, mode, prompt }),
         signal: controller.signal,
       });
 
@@ -958,7 +960,7 @@ export function ChatWorkspace({
                 value={draft}
                 onChange={(event) => updateDraft(event.target.value)}
                 onKeyDown={handleComposerKeyDown}
-                placeholder="Message Atlas"
+                placeholder={mode === "coding" ? "Ask Atlas to build, debug, or review code…" : "Message Atlas"}
                 aria-label="Message Atlas"
                 className="block max-h-[220px] min-h-[58px] w-full resize-none bg-transparent px-5 pb-2 pt-[18px] text-[14px] leading-6 text-fg outline-none placeholder:text-subtle"
               />
@@ -968,6 +970,21 @@ export function ChatWorkspace({
                     <Sparkles className="size-3 text-accent" />
                     {selectedModel.name}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => setMode((current) => current === "coding" ? "general" : "coding")}
+                    aria-pressed={mode === "coding"}
+                    title={mode === "coding" ? "Switch to general mode" : "Enable coding mode"}
+                    className={cn(
+                      "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[10px] font-medium transition",
+                      mode === "coding"
+                        ? "border-accent/35 bg-accent/10 text-accent"
+                        : "border-line bg-surface/70 text-muted hover:border-line-strong hover:text-fg",
+                    )}
+                  >
+                    <Code2 className="size-3.5" />
+                    Code
+                  </button>
                   <span className="hidden text-[10px] text-subtle sm:inline">Shift + Enter for a new line</span>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
