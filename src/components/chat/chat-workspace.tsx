@@ -9,6 +9,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
+  type UIEvent,
 } from "react";
 import Link from "next/link";
 import ReactMarkdown, { type Components } from "react-markdown";
@@ -175,9 +176,11 @@ export function ChatWorkspace({
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const [copiedMessageId, setCopiedMessageId] = useState<string | null>(null);
+  const [showScrollToBottom, setShowScrollToBottom] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const shouldAutoScrollRef = useRef(true);
 
   const selectedModel = MODELS[modelId];
   const usagePercent = Math.min(100, (usageTokens / Math.max(1, plan.limits.fiveHourTokens)) * 100);
@@ -190,9 +193,25 @@ export function ChatWorkspace({
 
   useEffect(() => {
     const element = scrollRef.current;
-    if (!element) return;
+    if (!element || !shouldAutoScrollRef.current) return;
     element.scrollTo({ top: element.scrollHeight, behavior: streaming ? "auto" : "smooth" });
+    setShowScrollToBottom(false);
   }, [messages, loadingThread, streaming]);
+
+  function handleChatScroll(event: UIEvent<HTMLDivElement>) {
+    const element = event.currentTarget;
+    const distanceFromBottom = element.scrollHeight - element.scrollTop - element.clientHeight;
+    const isNearBottom = distanceFromBottom < 140;
+    shouldAutoScrollRef.current = isNearBottom;
+    setShowScrollToBottom(!isNearBottom);
+  }
+
+  function jumpToLatest() {
+    shouldAutoScrollRef.current = true;
+    setShowScrollToBottom(false);
+    const element = scrollRef.current;
+    element?.scrollTo({ top: element.scrollHeight, behavior: "smooth" });
+  }
 
   useEffect(() => {
     const element = textareaRef.current;
@@ -779,7 +798,7 @@ export function ChatWorkspace({
           </div>
         </header>
 
-        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div ref={scrollRef} onScroll={handleChatScroll} className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="mx-auto flex min-h-full w-full max-w-[860px] flex-col px-4 pb-8 pt-7 sm:px-8 sm:pt-10">
             {loadingThread ? (
               <div className="grid flex-1 place-items-center">
@@ -901,6 +920,16 @@ export function ChatWorkspace({
               </div>
             )}
           </div>
+          {showScrollToBottom && messages.length > 0 && (
+            <button
+              type="button"
+              onClick={jumpToLatest}
+              className="sticky bottom-4 left-1/2 z-10 mx-auto -mt-2 flex h-9 -translate-x-1/2 items-center gap-2 rounded-full border border-line-strong bg-raised px-3.5 text-[11px] font-semibold text-fg shadow-menu transition hover:bg-hover"
+            >
+              <ArrowUp className="size-3.5 rotate-180" />
+              Jump to latest
+            </button>
+          )}
         </div>
 
         <footer className="shrink-0 bg-bg px-3 pb-[max(14px,env(safe-area-inset-bottom))] pt-2 sm:px-6 sm:pb-5">
