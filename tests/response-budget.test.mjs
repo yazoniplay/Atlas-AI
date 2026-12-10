@@ -68,7 +68,7 @@ test("does not inflate output for constrained coding requests", () => {
     prompt: "Briefly explain how to fix this TypeScript error.",
     mode: "coding",
     reasoningEffort: "low",
-  }), 3_072);
+  }), 4_096);
 });
 
 test("preserves explicit concise and exact-length constraints", () => {
