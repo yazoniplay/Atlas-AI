@@ -84,7 +84,7 @@ export default function PricingPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto max-w-[1120px] px-5 pb-24 pt-14 sm:px-8 sm:pt-20">
+      <main className="atlas-motion-page mx-auto max-w-[1120px] px-5 pb-24 pt-14 sm:px-8 sm:pt-20">
         <h1 className="text-[40px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[52px]">
           Plans and pricing
         </h1>
@@ -94,7 +94,7 @@ export default function PricingPage() {
         </p>
 
         {/* Plan columns: one surface, divided, not five floating cards */}
-        <div className="mt-12 grid overflow-hidden rounded-[14px] border border-line-strong sm:grid-cols-2 lg:grid-cols-5">
+        <div className="atlas-stagger mt-12 grid overflow-hidden rounded-[14px] border border-line-strong sm:grid-cols-2 lg:grid-cols-5">
           {PLAN_IDS.map((id) => {
             const plan = PLANS[id];
             const price = priceParts(plan);
@@ -155,7 +155,7 @@ export default function PricingPage() {
         </p>
 
         {/* Full comparison */}
-        <section aria-labelledby="compare" className="mt-24">
+        <section aria-labelledby="compare" className="atlas-motion-page mt-24">
           <h2 id="compare" className="text-[28px] font-semibold tracking-[-0.025em] sm:text-[32px]">
             Compare plans
           </h2>
@@ -220,7 +220,7 @@ export default function PricingPage() {
         </section>
 
         {/* Questions */}
-        <section aria-labelledby="faq" className="mt-24 grid gap-10 md:grid-cols-[1fr_2fr] md:gap-16">
+        <section aria-labelledby="faq" className="atlas-motion-page mt-24 grid gap-10 md:grid-cols-[1fr_2fr] md:gap-16">
           <h2 id="faq" className="text-[28px] font-semibold tracking-[-0.025em] sm:text-[32px]">
             Questions
           </h2>
