@@ -9,7 +9,7 @@ import { resolveProviderConfig } from "@/lib/provider-routing.mjs";
 const clients = new Map<string, OpenAI>();
 
 function getCompatibleClient(provider: string, apiKey: string, baseURL: string): OpenAI {
-  const cacheKey = provider + ":" + apiKey;
+  const cacheKey = provider;
   const existing = clients.get(cacheKey);
   if (existing) return existing;
 

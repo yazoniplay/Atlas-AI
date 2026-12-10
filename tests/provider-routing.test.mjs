@@ -16,7 +16,7 @@ const zeus = {
 const prime = {
   name: "Prime",
   provider: "nvidia",
-  providerModel: "deepseek-ai/deepseek-v4-pro",
+  providerModel: "z-ai/glm-5.3",
   providerModelEnv: "NVIDIA_PRIME_MODEL",
   groqModel: "qwen/qwen3.8-27b",
 };
