@@ -735,8 +735,8 @@ export function ChatWorkspace({
               />
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-subtle">
-              <span>{formatTokenCount(usageTokens)} used</span>
-              <span>{formatTokenCount(plan.limits.fiveHourTokens)} total</span>
+              <span>{formatTokenCount(usageTokens)} model tokens used</span>
+              <span>{formatTokenCount(plan.limits.fiveHourTokens)} model-token allowance</span>
             </div>
             <p className="mt-1.5 text-[10px] text-subtle">{formatTokenCount(plan.limits.contextTokens)} context window</p>
           </div>}
@@ -872,7 +872,7 @@ export function ChatWorkspace({
           <div className="flex shrink-0 items-center gap-2">
             <div className="hidden items-center gap-1.5 rounded-full border border-line bg-raised/70 px-3 py-1.5 text-[10px] text-muted sm:flex">
               <span className="size-1.5 rounded-full bg-success" />
-              {formatTokenCount(Math.max(0, plan.limits.fiveHourTokens - usageTokens))} tokens left
+              {formatTokenCount(Math.max(0, plan.limits.fiveHourTokens - usageTokens))} model tokens left
             </div>
             <ThemeToggle />
           </div>
