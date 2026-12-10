@@ -55,7 +55,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       aria-label={label}
       title={label}
       className={cn(
-        "grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg",
+        "atlas-icon-button grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg",
         className,
       )}
     >
