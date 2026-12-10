@@ -159,6 +159,113 @@ body {
   }
 }
 
+
+/* ---------- Atlas motion system ---------- */
+/* Quiet, tactile motion: quick response, soft landing, no decorative over-animation. */
+:root {
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-spring: cubic-bezier(0.2, 0.85, 0.25, 1.18);
+  --motion-fast: 180ms;
+  --motion-base: 320ms;
+  --motion-slow: 520ms;
+}
+
+@keyframes atlas-page-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); filter: blur(3px); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); filter: blur(0); }
+}
+@keyframes atlas-rise-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(.99); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes atlas-soft-scale {
+  from { opacity: 0; transform: scale(.965); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes atlas-message-in {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.992); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes atlas-backdrop-in {
+  from { opacity: 0; backdrop-filter: blur(0); }
+  to { opacity: 1; backdrop-filter: blur(8px); }
+}
+@keyframes atlas-icon-pop {
+  0% { transform: scale(.82) rotate(-8deg); }
+  65% { transform: scale(1.08) rotate(2deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+.atlas-motion-page {
+  animation: atlas-page-in 620ms var(--motion-ease) both;
+}
+.atlas-stagger > * {
+  animation: atlas-rise-in 620ms var(--motion-ease) both;
+}
+.atlas-stagger > *:nth-child(1) { animation-delay: 35ms; }
+.atlas-stagger > *:nth-child(2) { animation-delay: 85ms; }
+.atlas-stagger > *:nth-child(3) { animation-delay: 135ms; }
+.atlas-stagger > *:nth-child(4) { animation-delay: 185ms; }
+.atlas-stagger > *:nth-child(5) { animation-delay: 235ms; }
+.atlas-stagger > *:nth-child(6) { animation-delay: 285ms; }
+.atlas-stagger > *:nth-child(n+7) { animation-delay: 320ms; }
+
+.atlas-message-enter { animation: atlas-message-in 420ms var(--motion-ease) both; }
+.atlas-modal-backdrop { animation: atlas-backdrop-in 220ms ease-out both; }
+.atlas-modal-card { animation: atlas-soft-scale 360ms var(--motion-spring) both; transform-origin: center; }
+.atlas-empty-state { animation: atlas-rise-in 650ms var(--motion-ease) both; }
+.atlas-empty-state .atlas-empty-mark { animation: atlas-icon-pop 520ms 100ms var(--motion-spring) both; }
+.atlas-demo-frame { transition: transform 650ms var(--motion-ease), box-shadow 650ms var(--motion-ease), border-color 300ms ease; }
+.atlas-demo-frame:hover { transform: translateY(-3px); box-shadow: 0 30px 80px -30px rgb(0 0 0 / .24); }
+.atlas-glass-header { transition: background-color 260ms ease, border-color 260ms ease, backdrop-filter 260ms ease; }
+.atlas-sidebar { transition-timing-function: var(--motion-ease) !important; }
+.atlas-composer {
+  transition: border-color 220ms ease, box-shadow 320ms var(--motion-ease), transform 320ms var(--motion-ease), background-color 220ms ease;
+}
+.atlas-composer:focus-within { transform: translateY(-2px); }
+.atlas-icon-button svg { transition: transform 360ms var(--motion-spring); }
+.atlas-icon-button:hover svg { transform: scale(1.09) rotate(-5deg); }
+
+:where(button, [role="button"]) {
+  transition-timing-function: var(--motion-ease);
+}
+:where(button:not(:disabled)) {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform, filter;
+  transition-duration: 220ms;
+  transition-timing-function: var(--motion-ease);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :where(button:not(:disabled)):hover { transform: translateY(-1px); }
+  :where(button:not(:disabled)):active { transform: translateY(0) scale(.965); transition-duration: 90ms; }
+  :where(a):not(.prose-chat a):hover { text-decoration-thickness: 1.5px; }
+}
+:where(input, textarea, select) {
+  transition: border-color 220ms ease, box-shadow 260ms var(--motion-ease), background-color 220ms ease;
+}
+:where([role="menu"], [role="listbox"], [role="dialog"]) {
+  transform-origin: top center;
+}
+:where(.atlas-sidebar a, .atlas-sidebar button) {
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, transform 240ms var(--motion-ease), opacity 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atlas-motion-page,
+  .atlas-stagger > *,
+  .atlas-message-enter,
+  .atlas-modal-backdrop,
+  .atlas-modal-card,
+  .atlas-empty-state,
+  .atlas-empty-state .atlas-empty-mark {
+    animation: none !important;
+  }
+  .atlas-demo-frame:hover,
+  .atlas-composer:focus-within,
+  .atlas-icon-button:hover svg {
+    transform: none !important;
+  }
+}
+
 /* ---------- Conversation typography ---------- */
 .prose-chat {
   color: var(--fg);
